@@ -25,7 +25,15 @@
   button.del { color: var(--err); }
   button:disabled { opacity: .45; cursor: default; }
   section { margin-bottom: 26px; }
-  h2 { font-size: 17px; margin: 0 0 10px; padding-left: 10px; border-left: 4px solid var(--accent); }
+  h2 { font-size: 17px; margin: 0 0 10px; padding-left: 10px; border-left: 4px solid var(--accent); display: flex; align-items: center; gap: 6px; }
+  h2 span { flex: 1; }
+  h2 button { font-weight: 400; }
+  .ico { flex: none; width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center;
+    background: color-mix(in srgb, var(--accent) 13%, transparent); color: var(--accent); }
+  .ico svg { width: 22px; height: 22px; }
+  .ico.letter { font-weight: 700; font-size: 17px; }
+  .app .row.pick { align-items: center; }
+  .app .row.pick select { flex: 1; }
   .jjr { --accent: var(--jjr); } .cgn { --accent: var(--cgn); }
   .group { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin-bottom: 10px; }
   .ghead { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }
@@ -81,7 +89,7 @@
   </div>
 </div>
 
-<script src="apps-data.js?v=1"></script>
+<script src="apps-data.js?v=2"></script>
 <script src="firebase-config.js?v=2"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
@@ -103,7 +111,9 @@ function render() {
     return o;
   };
   el("secs").innerHTML = data.sections.map(function (s, si) {
-    return '<section class="' + s.key + '"><h2>' + escHtml(s.title) + '</h2>' +
+    return '<section class="' + s.key + '"><h2><span>' + escHtml(s.title) + '</span>' +
+      '<button class="sm" data-a="sup" data-p="' + si + '" ' + (si === 0 ? "disabled" : "") + ' title="구역을 위로">↑</button>' +
+      '<button class="sm" data-a="sdown" data-p="' + si + '" ' + (si === data.sections.length - 1 ? "disabled" : "") + ' title="구역을 아래로">↓</button></h2>' +
       s.groups.map(function (g, gi) {
         var p = si + "/" + gi;
         return '<div class="group">' +
@@ -114,6 +124,7 @@ function render() {
           g.apps.map(function (a, ai) {
             var q = p + "/" + ai, bad = a.url && !safeLink(a.url);
             return '<div class="app">' +
+              '<div class="row pick"><span data-ico="' + q + '">' + iconHtml(a) + '</span><select data-f="icon" data-p="' + q + '">' + iconOpts(a.icon) + '</select></div>' +
               '<div class="row"><input data-f="name" data-p="' + q + '" value="' + escHtml(a.name) + '" placeholder="앱 이름"></div>' +
               '<div class="row"><input data-f="desc" data-p="' + q + '" value="' + escHtml(a.desc) + '" placeholder="한 줄 설명 (선택)"></div>' +
               '<div class="row"><input data-f="url" data-p="' + q + '" value="' + escHtml(a.url) + '" placeholder="https://… 주소" inputmode="url"' + (bad ? ' class="bad"' : '') + '></div>' +
@@ -134,6 +145,10 @@ function render() {
   }).join("");
   refreshState();
 }
+function iconOpts(cur) {
+  return '<option value="letter"' + (cur === "letter" ? " selected" : "") + '>그림 없이 첫 글자</option>' +
+    Object.keys(ICONS).map(function (k) { return '<option value="' + k + '"' + (cur === k ? " selected" : "") + '>' + escHtml(ICONS[k][0]) + '</option>'; }).join("");
+}
 function at(p) { var k = p.split("/").map(Number); return { s: data.sections[k[0]], g: data.sections[k[0]] && data.sections[k[0]].groups[k[1]], i: k[2], k: k }; }
 function swap(arr, i, j) { var t = arr[i]; arr[i] = arr[j]; arr[j] = t; }
 
@@ -141,7 +156,11 @@ el("secs").addEventListener("input", function (e) {
   var t = e.target, f = t.dataset.f; if (!f) return;
   var x = at(t.dataset.p);
   if (f === "gtitle") x.g.title = t.value;
-  else { x.g.apps[x.i][f] = t.value; if (f === "url") t.classList.toggle("bad", !!t.value && !safeLink(t.value)); }
+  else {
+    x.g.apps[x.i][f] = t.value;
+    if (f === "url") t.classList.toggle("bad", !!t.value && !safeLink(t.value));
+    if (f === "icon" || f === "name") { var b = el("secs").querySelector('[data-ico="' + t.dataset.p + '"]'); if (b) b.innerHTML = iconHtml(x.g.apps[x.i]); }
+  }
   refreshState();
 });
 el("secs").addEventListener("change", function (e) {
@@ -153,9 +172,10 @@ el("secs").addEventListener("change", function (e) {
 el("secs").addEventListener("click", function (e) {
   var t = e.target.closest("button[data-a]"); if (!t) return;
   var a = t.dataset.a, p = t.dataset.p;
-  if (a === "gadd") { data.sections[+p].groups.push({ title: "", apps: [{ name: "", desc: "", url: "" }] }); render(); return; }
+  if (a === "sup" || a === "sdown") { var si = +p; swap(data.sections, si, a === "sup" ? si - 1 : si + 1); render(); return; }
+  if (a === "gadd") { data.sections[+p].groups.push({ title: "", apps: [{ icon: "letter", name: "", desc: "", url: "" }] }); render(); return; }
   var x = at(p), gs = x.s.groups, gi = x.k[1];
-  if (a === "add") x.g.apps.push({ name: "", desc: "", url: "" });
+  if (a === "add") x.g.apps.push({ icon: "letter", name: "", desc: "", url: "" });
   else if (a === "up") swap(x.g.apps, x.i, x.i - 1);
   else if (a === "down") swap(x.g.apps, x.i, x.i + 1);
   else if (a === "del") { var n = x.g.apps[x.i].name; if (!confirm("'" + (n || "이름 없는 앱") + "'을(를) 목록에서 뺄까요?\n저장을 눌러야 반영됩니다.")) return; x.g.apps.splice(x.i, 1); }

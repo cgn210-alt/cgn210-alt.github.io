@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>앱 모음</title>
 <meta property="og:title" content="앱 모음">
-<meta property="og:description" content="중종로공동체 · CGN 사내 웹앱 바로가기">
+<meta property="og:description" content="CGN 사내 · 중종로공동체 웹앱 바로가기">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://cgn210-alt.github.io/">
-<meta property="og:image" content="https://cgn210-alt.github.io/og-image.png">
+<meta property="og:image" content="https://cgn210-alt.github.io/og-image.png?v=2">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -59,13 +59,18 @@
   h3 { font-size: 13px; color: var(--sub); font-weight: 600; margin: 18px 0 8px; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
   a.card {
-    display: block; padding: 14px 16px; background: var(--card);
+    display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: var(--card);
     border: 1px solid var(--line); border-radius: 10px;
     color: inherit; text-decoration: none;
   }
   a.card:hover { border-color: var(--accent); }
-  .name { font-weight: 600; font-size: 15px; }
-  .desc { color: var(--sub); font-size: 13px; margin-top: 2px; }
+  .ico { flex: none; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center;
+    background: color-mix(in srgb, var(--accent) 13%, transparent); color: var(--accent); }
+  .ico svg { width: 24px; height: 24px; }
+  .ico.letter { font-weight: 700; font-size: 18px; }
+  .txt { min-width: 0; }
+  .name { display: block; font-weight: 600; font-size: 15px; }
+  .desc { display: block; color: var(--sub); font-size: 13px; margin-top: 2px; }
   /* 홈 화면에 추가 안내(휴대폰에서만, 이미 추가해서 열었으면 숨김) */
   .install { display: none; margin: -16px 0 28px; padding: 14px 16px; background: var(--card);
     border: 1px solid var(--line); border-radius: 10px; font-size: 14px; }
@@ -80,7 +85,7 @@
 <body>
 <main>
   <h1>앱 모음</h1>
-  <p class="lead">중종로공동체와 CGN 사내에서 쓰는 웹앱 바로가기입니다.</p>
+  <p class="lead">CGN 사내와 중종로공동체에서 쓰는 웹앱 바로가기입니다.</p>
 
   <div class="install" id="install">
     <button class="x" id="install-close" aria-label="닫기">✕</button>
@@ -91,7 +96,7 @@
 
   <div id="apps"></div>
 </main>
-<script src="apps-data.js?v=1"></script>
+<script src="apps-data.js?v=2"></script>
 <script src="firebase-config.js?v=2"></script>
 <script>
 // 기본 목록을 먼저 보여 주고, Firebase 설정이 있으면 저장된 목록으로 바꾼다
