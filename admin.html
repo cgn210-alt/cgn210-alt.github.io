@@ -45,7 +45,22 @@
   .app { border-top: 1px dashed var(--line); padding: 10px 0 2px; display: grid; gap: 6px; }
   .app .row { display: flex; gap: 6px; }
   .app .row input { flex: 1; }
-  .app .tools { display: flex; gap: 4px; flex-wrap: wrap; }
+  .app .tools { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
+  .app .tools button, .app .tools a { height: 32px; padding: 0 12px; font-size: 13px; border-radius: 8px; line-height: 1;
+    display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; }
+  .app .tools a { border: 1px solid var(--line); background: #fff; color: var(--text); text-decoration: none; }
+  .app .tools .seg { display: inline-flex; }
+  .app .tools .seg button { width: 36px; padding: 0; font-size: 15px; }
+  .app .tools .seg button:first-child { border-radius: 8px 0 0 8px; }
+  .app .tools .seg button:last-child { border-radius: 0 8px 8px 0; margin-left: -1px; }
+  .app .tools .sp { flex: 1; }
+  .app .tools button:not(:disabled):hover, .app .tools a:hover { background: var(--bg); }
+  .app .tools button.del:not(:disabled):hover { background: #fef2f2; border-color: #fecaca; }
+  @media (max-width: 520px) {
+    .app .tools { gap: 4px; }
+    .app .tools button, .app .tools a { padding: 0 9px; }
+    .app .tools .arr { display: none; }
+  }
   .add { margin-top: 8px; }
   .bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: rgba(255,255,255,.94);
     -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border-top: 1px solid var(--line);
@@ -186,11 +201,14 @@ function render() {
               '<div class="row"><input data-f="desc" data-p="' + q + '" value="' + escHtml(a.desc) + '" placeholder="한 줄 설명 (선택)"></div>' +
               '<div class="row"><input data-f="url" data-p="' + q + '" value="' + escHtml(a.url) + '" placeholder="https://… 주소" inputmode="url"' + (bad ? ' class="bad"' : '') + '></div>' +
               '<div class="tools">' +
-                '<button class="sm" data-a="up" data-p="' + q + '" ' + (ai === 0 ? "disabled" : "") + '>↑ 위로</button>' +
-                '<button class="sm" data-a="down" data-p="' + q + '" ' + (ai === g.apps.length - 1 ? "disabled" : "") + '>↓ 아래로</button>' +
-                '<button class="sm" data-a="move" data-p="' + q + '">다른 묶음으로 옮기기…</button>' +
-                (safeLink(a.url) ? '<a class="sm" href="' + escHtml(safeLink(a.url)) + '" target="_blank" rel="noopener" style="font-size:13px;align-self:center;margin:0 4px">열어 보기</a>' : '') +
-                '<button class="sm del" data-a="del" data-p="' + q + '">삭제</button>' +
+                '<span class="seg">' +
+                  '<button data-a="up" data-p="' + q + '" ' + (ai === 0 ? "disabled" : "") + ' title="위로" aria-label="위로">↑</button>' +
+                  '<button data-a="down" data-p="' + q + '" ' + (ai === g.apps.length - 1 ? "disabled" : "") + ' title="아래로" aria-label="아래로">↓</button>' +
+                '</span>' +
+                '<button data-a="move" data-p="' + q + '">묶음 옮기기</button>' +
+                '<span class="sp"></span>' +
+                (safeLink(a.url) ? '<a href="' + escHtml(safeLink(a.url)) + '" target="_blank" rel="noopener">열어 보기<span class="arr">&nbsp;↗</span></a>' : '') +
+                '<button class="del" data-a="del" data-p="' + q + '">삭제</button>' +
               '</div></div>';
           }).join("") +
           '<button class="sm add" data-a="add" data-p="' + p + '">+ 앱 추가</button>' +
