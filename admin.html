@@ -47,10 +47,28 @@
   .app .row input { flex: 1; }
   .app .tools { display: flex; gap: 4px; flex-wrap: wrap; }
   .add { margin-top: 8px; }
-  .bar { position: fixed; left: 0; right: 0; bottom: 0; background: var(--card); border-top: 1px solid var(--line); padding: 12px 16px; }
-  .bar .in { max-width: 760px; margin: 0 auto; display: flex; align-items: center; gap: 10px; }
-  .bar .msg { flex: 1; font-size: 13px; color: var(--sub); }
-  .msg.err { color: var(--err); } .msg.ok { color: var(--ok); }
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: rgba(255,255,255,.94);
+    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border-top: 1px solid var(--line);
+    box-shadow: 0 -4px 16px rgba(28,25,23,.06); padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); }
+  .bar .in { max-width: 760px; margin: 0 auto; display: flex; align-items: center; gap: 8px; }
+  .bar .msg { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--sub); }
+  .bar .msg:empty { visibility: hidden; }
+  .bar .msg::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: #a8a29e; }
+  .bar .msg.warn { color: #b45309; } .bar .msg.warn::before { background: #f59e0b; }
+  .bar .msg.ok { color: var(--ok); } .bar .msg.ok::before { background: var(--ok); }
+  .bar .msg.err { color: var(--err); } .bar .msg.err::before { background: var(--err); }
+  .bar button { height: 40px; padding: 0 18px; border-radius: 10px; font-size: 15px; white-space: nowrap; }
+  .bar #reset { color: var(--sub); }
+  .bar #reset:not(:disabled):hover { background: var(--bg); }
+  .bar #save { min-width: 96px; }
+  .bar #save:not(:disabled):hover { filter: brightness(.95); }
+  @media (max-width: 520px) {
+    .bar .in { flex-wrap: wrap; }
+    .bar .msg { flex-basis: 100%; font-size: 13px; }
+    .bar .msg:empty { display: none; }
+    .bar button { flex: 1; }
+    main { padding-bottom: 150px; }
+  }
   code { background: var(--bg); padding: 1px 5px; border-radius: 4px; }
 </style>
 </head>
@@ -86,7 +104,7 @@
 <div class="bar hidden" id="bar">
   <div class="in">
     <span class="msg" id="msg"></span>
-    <button id="reset" class="sm">되돌리기</button>
+    <button id="reset">되돌리기</button>
     <button id="save" class="pri">저장</button>
   </div>
 </div>
@@ -103,7 +121,7 @@ function lc(s) { return String(s || "").trim().toLowerCase(); }
 function show(id, on) { el(id).classList.toggle("hidden", !on); }
 function msg(t, cls) { var m = el("msg"); m.textContent = t || ""; m.className = "msg " + (cls || ""); }
 function dirty() { return JSON.stringify(data) !== saved; }
-function refreshState() { if (dirty()) msg("저장하지 않은 변경이 있습니다."); else msg(""); }
+function refreshState() { if (dirty()) msg("저장하지 않은 변경이 있습니다.", "warn"); else msg(""); }
 
 // ---------- 편집 화면 ----------
 function render() {
