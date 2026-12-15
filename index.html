@@ -83,94 +83,34 @@
     <button id="install-btn" hidden></button>
   </div>
 
-  <section class="jjr">
-    <h2>중종로공동체</h2>
-
-    <h3>예배 · 기도</h3>
-    <div class="grid">
-      <a class="card" href="https://cgn210-alt.github.io/jjr-sunmoim/sunmoim.html">
-        <div class="name">순예배 주보</div>
-        <div class="desc">순예배 순서와 한 주간의 기도제목</div>
-      </a>
-      <a class="card" href="https://cgn210-alt.github.io/jjr-jonggangye-2026/">
-        <div class="name">기도로 잇고, 예배로 피어나다</div>
-        <div class="desc">상반기 종강예배 &amp; 릴레이 기도</div>
-      </a>
-    </div>
-
-    <h3>조직 · 명단</h3>
-    <div class="grid">
-      <a class="card" href="https://cgn210-alt.github.io/jjr-org/orgchart.html">
-        <div class="name">조직도</div>
-        <div class="desc">공동체 섬김 조직과 다락방 구성</div>
-      </a>
-      <a class="card" href="https://cgn210-alt.github.io/jjr-org/org.html">
-        <div class="name">다락방별 명단</div>
-        <div class="desc">믿음 · 소망 · 사랑 다락방과 순 구성</div>
-      </a>
-    </div>
-
-    <h3>섬김 · 행사</h3>
-    <div class="grid">
-      <a class="card" href="https://cgn210-alt.github.io/jjr-sarabat2026/sarabat.html">
-        <div class="name">2026 사르밧 프로젝트</div>
-        <div class="desc">감사의 쌀 나눔 순별 현황</div>
-      </a>
-    </div>
-  </section>
-
-  <section class="cgn">
-    <h2>CGN 사내</h2>
-
-    <h3>업무 · 행정</h3>
-    <div class="grid">
-      <a class="card" href="https://cgn210-alt.github.io/cgn-parking/">
-        <div class="name">CGN 주차 신청</div>
-        <div class="desc">별관 · 남경 주차 주간 신청</div>
-      </a>
-      <a class="card" href="https://cgn210-alt.github.io/cgn-budget/">
-        <div class="name">2027 경영관리실 예산 총괄</div>
-        <div class="desc">허용 계정 전용</div>
-      </a>
-      <a class="card" href="https://cgn210-alt.github.io/jjr-baecharyo/funeral_transport.html">
-        <div class="name">조문 차량 배차표</div>
-        <div class="desc">조문 차량 탑승 배차</div>
-      </a>
-    </div>
-
-    <h3>예배 · 섬김</h3>
-    <div class="grid">
-      <a class="card" href="https://cgn210-alt.github.io/cgn-praise/">
-        <div class="name">EM1 · CGN 찬양팀</div>
-        <div class="desc">매일 아침, 오직 한 분께 · 회사 메일 로그인</div>
-      </a>
-    </div>
-
-    <h3>사내 안내</h3>
-    <div class="grid">
-      <a class="card" href="https://cgn210-alt.github.io/cgn-apple/">
-        <div class="name">철하네 꿀 부사사과</div>
-        <div class="desc">가격 안내와 주문 계산기</div>
-      </a>
-      <a class="card" href="https://cgn210-alt.github.io/cgn-thanks-wheel/">
-        <div class="name">빙글빙글, 나의 땡스!</div>
-        <div class="desc">연말 공동 나눔 캠페인 돌림판</div>
-      </a>
-    </div>
-
-    <h3>콘텐츠</h3>
-    <div class="grid">
-      <a class="card" href="https://cgn210-alt.github.io/nalmada/">
-        <div class="name">날마다 · 퐁당</div>
-        <div class="desc">오늘의 추천 콘텐츠와 말씀</div>
-      </a>
-      <a class="card" href="https://cgn210-alt.github.io/nalmada-daily/">
-        <div class="name">날마다</div>
-        <div class="desc">일일통독 · 생명의 삶 · 퐁당</div>
-      </a>
-    </div>
-  </section>
+  <div id="apps"></div>
 </main>
+<script src="apps-data.js?v=1"></script>
+<script src="firebase-config.js?v=1"></script>
+<script>
+// 기본 목록을 먼저 보여 주고, Firebase 설정이 있으면 저장된 목록으로 바꾼다
+(function () {
+  var root = document.getElementById('apps');
+  var KEY = 'hubAppsCache';
+  var cached = null;
+  try { cached = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+  renderApps(root, cached || DEFAULT_APPS);
+  if (typeof FIREBASE_CONFIG === 'undefined' || !FIREBASE_CONFIG.databaseURL) return;
+  var base = 'https://www.gstatic.com/firebasejs/9.23.0/';
+  function load(src, cb) { var t = document.createElement('script'); t.src = src; t.onload = cb; document.head.appendChild(t); }
+  load(base + 'firebase-app-compat.js', function () {
+    load(base + 'firebase-database-compat.js', function () {
+      firebase.initializeApp(FIREBASE_CONFIG);
+      firebase.database().ref('hub/apps').on('value', function (snap) {
+        var v = snap.val();
+        var data = v && v.sections ? normApps(v) : DEFAULT_APPS;
+        renderApps(root, data);
+        try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {}
+      });
+    });
+  });
+})();
+</script>
 <script>
 (function () {
   var box = document.getElementById('install'), msg = document.getElementById('install-msg'), btn = document.getElementById('install-btn');

@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>앱 모음 관리자</title>
+<link rel="icon" type="image/png" href="/favicon.png">
+<style>
+  :root { --bg:#f5f5f4; --card:#fff; --text:#1c1917; --sub:#57534e; --line:#e7e5e4; --jjr:#6d28d9; --cgn:#ea580c; --err:#b91c1c; --ok:#15803d; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.5;
+    font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 16px 110px; }
+  h1 { font-size: 22px; margin: 0; }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 18px; }
+  .top a { color: var(--sub); font-size: 13px; }
+  .user { font-size: 12px; color: var(--sub); text-align: right; }
+  .box { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-bottom: 14px; }
+  .muted { color: var(--sub); font-size: 13px; margin: 0; }
+  .hidden { display: none !important; }
+  button { font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--line); background: #fff; color: var(--text); padding: 8px 12px; }
+  button.pri { background: var(--cgn); border-color: var(--cgn); color: #fff; font-weight: 600; }
+  button.sm { padding: 4px 9px; font-size: 13px; }
+  button.del { color: var(--err); }
+  button:disabled { opacity: .45; cursor: default; }
+  section { margin-bottom: 26px; }
+  h2 { font-size: 17px; margin: 0 0 10px; padding-left: 10px; border-left: 4px solid var(--accent); }
+  .jjr { --accent: var(--jjr); } .cgn { --accent: var(--cgn); }
+  .group { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+  .ghead { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }
+  .ghead input { flex: 1; font-weight: 600; }
+  input, select { font: inherit; width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--text); }
+  input:focus, select:focus { outline: 2px solid var(--accent, var(--cgn)); outline-offset: -1px; }
+  input.bad { border-color: var(--err); }
+  .app { border-top: 1px dashed var(--line); padding: 10px 0 2px; display: grid; gap: 6px; }
+  .app .row { display: flex; gap: 6px; }
+  .app .row input { flex: 1; }
+  .app .tools { display: flex; gap: 4px; flex-wrap: wrap; }
+  .add { margin-top: 8px; }
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; background: var(--card); border-top: 1px solid var(--line); padding: 12px 16px; }
+  .bar .in { max-width: 760px; margin: 0 auto; display: flex; align-items: center; gap: 10px; }
+  .bar .msg { flex: 1; font-size: 13px; color: var(--sub); }
+  .msg.err { color: var(--err); } .msg.ok { color: var(--ok); }
+  code { background: var(--bg); padding: 1px 5px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <div><h1>앱 모음 관리자</h1><a href="/">앱 모음으로 가기</a></div>
+    <div class="user"><span id="who"></span><br><button class="sm hidden" id="out">로그아웃</button></div>
+  </div>
+
+  <div class="box hidden" id="setup">
+    <b>Firebase 설정이 필요합니다</b>
+    <p class="muted">README.md의 '관리자 페이지 처음 설정'을 따라 Firebase 프로젝트를 만들고, 설정값을 <code>firebase-config.js</code>에 붙여 넣으면 이 화면에서 목록을 고칠 수 있습니다.</p>
+  </div>
+
+  <div class="box hidden" id="login">
+    <p class="muted" style="margin-bottom:10px">목록은 마스터 계정만 고칠 수 있습니다.</p>
+    <button class="pri" id="in">구글 계정으로 로그인</button>
+  </div>
+
+  <div class="box hidden" id="denied">
+    <p class="muted" style="margin-bottom:10px">이 계정은 앱 모음을 고칠 권한이 없습니다.</p>
+    <button id="other">다른 계정으로 로그인</button>
+  </div>
+
+  <div id="editor" class="hidden">
+    <p class="muted" style="margin-bottom:16px">앱을 추가·수정한 뒤 아래 <b>저장</b>을 누르면 앱 모음에 바로 반영됩니다. 이름이나 주소가 빈 앱은 앱 모음에 보이지 않습니다.</p>
+    <div id="secs"></div>
+  </div>
+</main>
+
+<div class="bar hidden" id="bar">
+  <div class="in">
+    <span class="msg" id="msg"></span>
+    <button id="reset" class="sm">되돌리기</button>
+    <button id="save" class="pri">저장</button>
+  </div>
+</div>
+
+<script src="apps-data.js?v=1"></script>
+<script src="firebase-config.js?v=1"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script>
+var el = function (id) { return document.getElementById(id); };
+var data = null, saved = "", db = null;
+function lc(s) { return String(s || "").trim().toLowerCase(); }
+function show(id, on) { el(id).classList.toggle("hidden", !on); }
+function msg(t, cls) { var m = el("msg"); m.textContent = t || ""; m.className = "msg " + (cls || ""); }
+function dirty() { return JSON.stringify(data) !== saved; }
+function refreshState() { if (dirty()) msg("저장하지 않은 변경이 있습니다."); else msg(""); }
+
+// ---------- 편집 화면 ----------
+function render() {
+  var groupOpts = function () {
+    var o = [];
+    data.sections.forEach(function (s, si) { s.groups.forEach(function (g, gi) { o.push([si + "/" + gi, s.title + " › " + (g.title || "(이름 없음)")]); }); });
+    return o;
+  };
+  el("secs").innerHTML = data.sections.map(function (s, si) {
+    return '<section class="' + s.key + '"><h2>' + escHtml(s.title) + '</h2>' +
+      s.groups.map(function (g, gi) {
+        var p = si + "/" + gi;
+        return '<div class="group">' +
+          '<div class="ghead"><input data-f="gtitle" data-p="' + p + '" value="' + escHtml(g.title) + '" placeholder="묶음 이름 (예: 업무 · 행정)">' +
+          '<button class="sm" data-a="gup" data-p="' + p + '" ' + (gi === 0 ? "disabled" : "") + ' title="위로">↑</button>' +
+          '<button class="sm" data-a="gdown" data-p="' + p + '" ' + (gi === s.groups.length - 1 ? "disabled" : "") + ' title="아래로">↓</button>' +
+          '<button class="sm del" data-a="gdel" data-p="' + p + '">묶음 삭제</button></div>' +
+          g.apps.map(function (a, ai) {
+            var q = p + "/" + ai, bad = a.url && !safeLink(a.url);
+            return '<div class="app">' +
+              '<div class="row"><input data-f="name" data-p="' + q + '" value="' + escHtml(a.name) + '" placeholder="앱 이름"></div>' +
+              '<div class="row"><input data-f="desc" data-p="' + q + '" value="' + escHtml(a.desc) + '" placeholder="한 줄 설명 (선택)"></div>' +
+              '<div class="row"><input data-f="url" data-p="' + q + '" value="' + escHtml(a.url) + '" placeholder="https://… 주소" inputmode="url"' + (bad ? ' class="bad"' : '') + '></div>' +
+              '<div class="tools">' +
+                '<button class="sm" data-a="up" data-p="' + q + '" ' + (ai === 0 ? "disabled" : "") + '>↑ 위로</button>' +
+                '<button class="sm" data-a="down" data-p="' + q + '" ' + (ai === g.apps.length - 1 ? "disabled" : "") + '>↓ 아래로</button>' +
+                '<select class="sm" data-a="move" data-p="' + q + '" style="width:auto;padding:4px 6px;font-size:13px"><option value="">다른 묶음으로 옮기기…</option>' +
+                  groupOpts().filter(function (o) { return o[0] !== p; }).map(function (o) { return '<option value="' + o[0] + '">' + escHtml(o[1]) + '</option>'; }).join("") +
+                '</select>' +
+                (safeLink(a.url) ? '<a class="sm" href="' + escHtml(safeLink(a.url)) + '" target="_blank" rel="noopener" style="font-size:13px;align-self:center;margin:0 4px">열어 보기</a>' : '') +
+                '<button class="sm del" data-a="del" data-p="' + q + '">삭제</button>' +
+              '</div></div>';
+          }).join("") +
+          '<button class="sm add" data-a="add" data-p="' + p + '">+ 앱 추가</button>' +
+        '</div>';
+      }).join("") +
+      '<button class="sm" data-a="gadd" data-p="' + si + '">+ 묶음 추가</button></section>';
+  }).join("");
+  refreshState();
+}
+function at(p) { var k = p.split("/").map(Number); return { s: data.sections[k[0]], g: data.sections[k[0]] && data.sections[k[0]].groups[k[1]], i: k[2], k: k }; }
+function swap(arr, i, j) { var t = arr[i]; arr[i] = arr[j]; arr[j] = t; }
+
+el("secs").addEventListener("input", function (e) {
+  var t = e.target, f = t.dataset.f; if (!f) return;
+  var x = at(t.dataset.p);
+  if (f === "gtitle") x.g.title = t.value;
+  else { x.g.apps[x.i][f] = t.value; if (f === "url") t.classList.toggle("bad", !!t.value && !safeLink(t.value)); }
+  refreshState();
+});
+el("secs").addEventListener("change", function (e) {
+  var t = e.target; if (t.dataset.a !== "move" || !t.value) return;
+  var x = at(t.dataset.p), to = at(t.value);
+  to.g.apps.push(x.g.apps.splice(x.i, 1)[0]);
+  render();
+});
+el("secs").addEventListener("click", function (e) {
+  var t = e.target.closest("button[data-a]"); if (!t) return;
+  var a = t.dataset.a, p = t.dataset.p;
+  if (a === "gadd") { data.sections[+p].groups.push({ title: "", apps: [{ name: "", desc: "", url: "" }] }); render(); return; }
+  var x = at(p), gs = x.s.groups, gi = x.k[1];
+  if (a === "add") x.g.apps.push({ name: "", desc: "", url: "" });
+  else if (a === "up") swap(x.g.apps, x.i, x.i - 1);
+  else if (a === "down") swap(x.g.apps, x.i, x.i + 1);
+  else if (a === "del") { var n = x.g.apps[x.i].name; if (!confirm("'" + (n || "이름 없는 앱") + "'을(를) 목록에서 뺄까요?\n저장을 눌러야 반영됩니다.")) return; x.g.apps.splice(x.i, 1); }
+  else if (a === "gup") swap(gs, gi, gi - 1);
+  else if (a === "gdown") swap(gs, gi, gi + 1);
+  else if (a === "gdel") { if (!confirm("'" + (x.g.title || "이름 없는 묶음") + "' 묶음과 그 안의 앱 " + x.g.apps.length + "개를 뺄까요?\n저장을 눌러야 반영됩니다.")) return; gs.splice(gi, 1); }
+  render();
+});
+
+// ---------- 저장 ----------
+el("save").onclick = function () {
+  var bad = [];
+  data.sections.forEach(function (s) { s.groups.forEach(function (g) { g.apps.forEach(function (a) {
+    if (a.url && !safeLink(a.url)) bad.push(a.name || a.url);
+  }); }); });
+  if (bad.length) { msg("주소가 올바르지 않습니다(https://로 시작): " + bad.join(", "), "err"); return; }
+  var out = normApps(data);
+  out.updatedAt = firebase.database.ServerValue.TIMESTAMP;
+  el("save").disabled = true; msg("저장하는 중…");
+  db.ref("hub/apps").set(out).then(function () {
+    saved = JSON.stringify(data); msg("저장했습니다. 앱 모음에 바로 반영됩니다.", "ok");
+  }).catch(function (e) { msg("저장하지 못했습니다: " + e.message, "err"); })
+    .then(function () { el("save").disabled = false; });
+};
+el("reset").onclick = function () {
+  if (!dirty() || !confirm("저장하지 않은 변경을 버리고 마지막 저장 상태로 되돌릴까요?")) return;
+  data = JSON.parse(saved); render();
+};
+window.addEventListener("beforeunload", function (e) { if (data && dirty()) { e.preventDefault(); e.returnValue = ""; } });
+
+// ---------- 로그인 ----------
+function signIn() {
+  var p = new firebase.auth.GoogleAuthProvider();
+  p.setCustomParameters({ prompt: "select_account" });
+  firebase.auth().signInWithPopup(p).catch(function (e) {
+    if (e.code === "auth/popup-blocked" || e.code === "auth/operation-not-supported-in-this-environment") firebase.auth().signInWithRedirect(p);
+    else if (e.code !== "auth/popup-closed-by-user" && e.code !== "auth/cancelled-popup-request") alert("로그인에 실패했습니다: " + e.message);
+  });
+}
+el("in").onclick = signIn;
+el("other").onclick = el("out").onclick = function () { firebase.auth().signOut(); };
+
+if (!FIREBASE_CONFIG.databaseURL) {
+  show("setup", true);
+} else {
+  firebase.initializeApp(FIREBASE_CONFIG);
+  db = firebase.database();
+  firebase.auth().onAuthStateChanged(function (u) {
+    var master = u && u.emailVerified && lc(u.email) === lc(MASTER_EMAIL);
+    el("who").textContent = u ? u.email : "";
+    show("out", !!u); show("login", !u); show("denied", !!u && !master);
+    show("editor", false); show("bar", false);
+    if (!master) return;
+    msg("목록을 불러오는 중…"); show("bar", true);
+    db.ref("hub/apps").once("value").then(function (snap) {
+      var v = snap.val();
+      data = normApps(v && v.sections ? v : DEFAULT_APPS);
+      saved = JSON.stringify(data);
+      show("editor", true); render();
+      if (!(v && v.sections)) msg("아직 저장된 목록이 없어 기본 목록을 불러왔습니다. 저장하면 이 목록이 앱 모음에 쓰입니다.");
+    }).catch(function (e) { msg("목록을 불러오지 못했습니다: " + e.message, "err"); });
+  });
+}
+</script>
+</body>
+</html>
