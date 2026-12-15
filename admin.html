@@ -38,7 +38,14 @@
   .jjr { --accent: var(--jjr); } .cgn { --accent: var(--cgn); }
   .group { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin-bottom: 10px; }
   .ghead { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }
-  .ghead input { flex: 1; font-weight: 600; }
+  .ghead input { flex: 1; min-width: 0; height: 38px; font-weight: 600; }
+  .ghead button { height: 38px; padding: 0 12px; font-size: 13px; border-radius: 8px; white-space: nowrap; }
+  .ghead .seg button { width: 38px; padding: 0; font-size: 15px; }
+  .ghead button:not(:disabled):hover { background: var(--bg); }
+  .ghead button.del:not(:disabled):hover { background: #fef2f2; border-color: #fecaca; }
+  .seg { display: inline-flex; flex: none; }
+  .seg button:first-child { border-radius: 8px 0 0 8px; }
+  .seg button:last-child { border-radius: 0 8px 8px 0; margin-left: -1px; }
   input, select { font: inherit; width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--text); }
   input:focus, select:focus { outline: 2px solid var(--accent, var(--cgn)); outline-offset: -1px; }
   input.bad { border-color: var(--err); }
@@ -49,10 +56,7 @@
   .app .tools button, .app .tools a { height: 32px; padding: 0 12px; font-size: 13px; border-radius: 8px; line-height: 1;
     display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; }
   .app .tools a { border: 1px solid var(--line); background: #fff; color: var(--text); text-decoration: none; }
-  .app .tools .seg { display: inline-flex; }
   .app .tools .seg button { width: 36px; padding: 0; font-size: 15px; }
-  .app .tools .seg button:first-child { border-radius: 8px 0 0 8px; }
-  .app .tools .seg button:last-child { border-radius: 0 8px 8px 0; margin-left: -1px; }
   .app .tools .sp { flex: 1; }
   .app .tools button:not(:disabled):hover, .app .tools a:hover { background: var(--bg); }
   .app .tools button.del:not(:disabled):hover { background: #fef2f2; border-color: #fecaca; }
@@ -61,7 +65,18 @@
     .app .tools button, .app .tools a { padding: 0 9px; }
     .app .tools .arr { display: none; }
   }
-  .add { margin-top: 8px; }
+  .add, .gadd { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; height: 40px;
+    border: 1.5px dashed color-mix(in srgb, var(--accent) 40%, var(--line)); border-radius: 10px;
+    background: transparent; color: var(--accent); font-size: 14px; font-weight: 600; }
+  .add { margin-top: 10px; }
+  .gadd { height: 44px; background: color-mix(in srgb, var(--accent) 4%, transparent); }
+  .add:hover, .gadd:hover { border-style: solid; background: color-mix(in srgb, var(--accent) 8%, transparent); }
+  .add b, .gadd b { font-size: 18px; font-weight: 500; line-height: 1; }
+  .app.blank { margin-top: 8px; padding: 12px; border: 1.5px solid color-mix(in srgb, var(--accent) 45%, transparent);
+    border-radius: 10px; background: color-mix(in srgb, var(--accent) 4%, #fff);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 8%, transparent); }
+  .app .newtag { display: none; font-size: 12px; font-weight: 600; color: var(--accent); }
+  .app.blank .newtag { display: block; }
   .bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: rgba(255,255,255,.94);
     -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border-top: 1px solid var(--line);
     box-shadow: 0 -4px 16px rgba(28,25,23,.06); padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); }
@@ -190,12 +205,15 @@ function render() {
         var p = si + "/" + gi;
         return '<div class="group">' +
           '<div class="ghead"><input data-f="gtitle" data-p="' + p + '" value="' + escHtml(g.title) + '" placeholder="묶음 이름 (예: 업무 · 행정)">' +
-          '<button class="sm" data-a="gup" data-p="' + p + '" ' + (gi === 0 ? "disabled" : "") + ' title="위로">↑</button>' +
-          '<button class="sm" data-a="gdown" data-p="' + p + '" ' + (gi === s.groups.length - 1 ? "disabled" : "") + ' title="아래로">↓</button>' +
-          '<button class="sm del" data-a="gdel" data-p="' + p + '">묶음 삭제</button></div>' +
+          '<span class="seg">' +
+            '<button data-a="gup" data-p="' + p + '" ' + (gi === 0 ? "disabled" : "") + ' title="묶음을 위로" aria-label="묶음을 위로">↑</button>' +
+            '<button data-a="gdown" data-p="' + p + '" ' + (gi === s.groups.length - 1 ? "disabled" : "") + ' title="묶음을 아래로" aria-label="묶음을 아래로">↓</button>' +
+          '</span>' +
+          '<button class="del" data-a="gdel" data-p="' + p + '">묶음 삭제</button></div>' +
           g.apps.map(function (a, ai) {
             var q = p + "/" + ai, bad = a.url && !safeLink(a.url);
-            return '<div class="app">' +
+            return '<div class="app' + (!a.name && !a.url ? " blank" : "") + '">' +
+              '<div class="newtag">새 앱 · 이름과 주소를 넣어 주세요</div>' +
               '<div class="row pick"><span data-ico="' + q + '">' + iconHtml(a) + '</span><select data-f="icon" data-p="' + q + '">' + iconOpts(a.icon) + '</select></div>' +
               '<div class="row"><input data-f="name" data-p="' + q + '" value="' + escHtml(a.name) + '" placeholder="앱 이름"></div>' +
               '<div class="row"><input data-f="desc" data-p="' + q + '" value="' + escHtml(a.desc) + '" placeholder="한 줄 설명 (선택)"></div>' +
@@ -211,10 +229,10 @@ function render() {
                 '<button class="del" data-a="del" data-p="' + q + '">삭제</button>' +
               '</div></div>';
           }).join("") +
-          '<button class="sm add" data-a="add" data-p="' + p + '">+ 앱 추가</button>' +
+          '<button class="add" data-a="add" data-p="' + p + '"><b>+</b> 앱 추가</button>' +
         '</div>';
       }).join("") +
-      '<button class="sm" data-a="gadd" data-p="' + si + '">+ 묶음 추가</button></section>';
+      '<button class="gadd" data-a="gadd" data-p="' + si + '"><b>+</b> 묶음 추가</button></section>';
   }).join("");
   refreshState();
 }
@@ -232,10 +250,18 @@ el("secs").addEventListener("input", function (e) {
   else {
     x.g.apps[x.i][f] = t.value;
     if (f === "url") t.classList.toggle("bad", !!t.value && !safeLink(t.value));
+    if (f === "name" || f === "url") { var ap = x.g.apps[x.i], card = t.closest(".app"); if (card && (ap.name || ap.url)) card.classList.remove("blank"); }
     if (f === "icon" || f === "name") { var b = el("secs").querySelector('[data-ico="' + t.dataset.p + '"]'); if (b) b.innerHTML = iconHtml(x.g.apps[x.i]); }
   }
   refreshState();
 });
+function spot(q, field) {
+  var b = el("secs").querySelector('[data-ico="' + q + '"]'), box = b && b.closest(".app");
+  if (!box) return;
+  box.scrollIntoView({ block: "center", behavior: "smooth" });
+  box.classList.add("flash"); setTimeout(function () { box.classList.remove("flash"); }, 1900);
+  if (field) { var f = box.querySelector('[data-f="' + field + '"]'); if (f) f.focus({ preventScroll: true }); }
+}
 var mv = el("mv"), mvFrom = null;
 function openMove(q) {
   var x = at(q), a = x.g.apps[x.i], cur = x.k[0] + "/" + x.k[1];
@@ -259,18 +285,22 @@ mv.addEventListener("close", function () {
   to.g.apps.push(x.g.apps.splice(x.i, 1)[0]);
   mvFrom = null;
   render();
-  var b = el("secs").querySelector('[data-ico="' + v + "/" + (to.g.apps.length - 1) + '"]'), box = b && b.closest(".app");
-  if (box) { box.scrollIntoView({ block: "center", behavior: "smooth" }); box.classList.add("flash"); setTimeout(function () { box.classList.remove("flash"); }, 1900); }
+  spot(v + "/" + (to.g.apps.length - 1));
 });
 el("secs").addEventListener("click", function (e) {
   var t = e.target.closest("button[data-a]"); if (!t) return;
   var a = t.dataset.a, p = t.dataset.p;
   if (a === "move") { openMove(p); return; }
   if (a === "sup" || a === "sdown") { var si = +p; swap(data.sections, si, a === "sup" ? si - 1 : si + 1); render(); return; }
-  if (a === "gadd") { data.sections[+p].groups.push({ title: "", apps: [{ icon: "letter", name: "", desc: "", url: "" }] }); render(); return; }
+  if (a === "gadd") {
+    var ng = data.sections[+p].groups; ng.push({ title: "", apps: [{ icon: "letter", name: "", desc: "", url: "" }] }); render();
+    var gt = el("secs").querySelector('[data-f="gtitle"][data-p="' + p + "/" + (ng.length - 1) + '"]');
+    if (gt) { gt.scrollIntoView({ block: "center", behavior: "smooth" }); gt.focus({ preventScroll: true }); }
+    return;
+  }
+  if (a === "add") { var ag = at(p).g; ag.apps.push({ icon: "letter", name: "", desc: "", url: "" }); render(); spot(p + "/" + (ag.apps.length - 1), "name"); return; }
   var x = at(p), gs = x.s.groups, gi = x.k[1];
-  if (a === "add") x.g.apps.push({ icon: "letter", name: "", desc: "", url: "" });
-  else if (a === "up") swap(x.g.apps, x.i, x.i - 1);
+  if (a === "up") swap(x.g.apps, x.i, x.i - 1);
   else if (a === "down") swap(x.g.apps, x.i, x.i + 1);
   else if (a === "del") { var n = x.g.apps[x.i].name; if (!confirm("'" + (n || "이름 없는 앱") + "'을(를) 목록에서 뺄까요?\n저장을 눌러야 반영됩니다.")) return; x.g.apps.splice(x.i, 1); }
   else if (a === "gup") swap(gs, gi, gi - 1);
