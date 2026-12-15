@@ -69,6 +69,37 @@
     .bar button { flex: 1; }
     main { padding-bottom: 150px; }
   }
+  .mv { border: 0; padding: 0; border-radius: 16px; width: min(420px, calc(100% - 32px)); max-height: min(580px, calc(100% - 48px));
+    background: var(--card); color: var(--text); box-shadow: 0 20px 50px rgba(28,25,23,.25); }
+  .mv[open] { display: flex; flex-direction: column; }
+  .mv::backdrop { background: rgba(28,25,23,.45); }
+  .mv form { display: flex; flex-direction: column; flex: 1; min-height: 0; margin: 0; }
+  .mv-hd { display: flex; align-items: flex-start; gap: 12px; padding: 18px 18px 14px; border-bottom: 1px solid var(--line); }
+  .mv-hd > div { flex: 1; min-width: 0; }
+  .mv-hd b { font-size: 17px; }
+  .mv-app { font-size: 13px; color: var(--sub); margin-top: 2px; word-break: keep-all; }
+  .mv-x { flex: none; border: 0; background: transparent; width: 32px; height: 32px; padding: 0; font-size: 16px; color: var(--sub); border-radius: 50%; }
+  .mv-x:hover { background: var(--bg); }
+  .mv-list { overflow: auto; min-height: 0; padding: 4px 14px 10px; }
+  .mv-sec { font-size: 13px; font-weight: 700; color: var(--accent); margin: 14px 2px 8px; display: flex; align-items: center; gap: 7px; }
+  .mv-sec::before { content: ""; width: 4px; height: 13px; border-radius: 2px; background: var(--accent); }
+  .mv-opt { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 12px 14px; margin-bottom: 6px;
+    border-radius: 10px; border: 1px solid var(--line); background: #fff; }
+  .mv-opt:not(:disabled):hover, .mv-opt:not(:disabled):focus-visible { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 6%, #fff); outline: none; }
+  .mv-opt span { flex: 1; min-width: 0; font-weight: 600; }
+  .mv-opt small { flex: none; color: var(--sub); font-size: 12px; }
+  .mv-opt:disabled { opacity: 1; background: var(--bg); }
+  .mv-opt:disabled span { color: var(--sub); font-weight: 500; }
+  .mv-opt:disabled small { color: var(--accent); font-weight: 600; }
+  .mv-ft { padding: 12px 18px; border-top: 1px solid var(--line); display: flex; justify-content: flex-end; }
+  .mv-ft button { height: 40px; padding: 0 18px; border-radius: 10px; }
+  @media (max-width: 520px) {
+    .mv { width: 100%; max-width: 100%; margin: auto 0 0; border-radius: 16px 16px 0 0; max-height: 80vh; }
+    .mv-ft { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+    .mv-ft button { flex: 1; }
+  }
+  .app.flash { animation: flash 1.8s ease; border-radius: 8px; }
+  @keyframes flash { 0%, 35% { background: color-mix(in srgb, var(--accent) 14%, transparent); } 100% { background: transparent; } }
   code { background: var(--bg); padding: 1px 5px; border-radius: 4px; }
 </style>
 </head>
@@ -109,6 +140,17 @@
   </div>
 </div>
 
+<dialog class="mv" id="mv">
+  <form method="dialog">
+    <div class="mv-hd">
+      <div><b>다른 묶음으로 옮기기</b><div class="mv-app" id="mv-app"></div></div>
+      <button class="mv-x" value="" aria-label="닫기">✕</button>
+    </div>
+    <div class="mv-list" id="mv-list"></div>
+    <div class="mv-ft"><button value="">취소</button></div>
+  </form>
+</dialog>
+
 <script src="apps-data.js?v=3"></script>
 <script src="firebase-config.js?v=2"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
@@ -125,11 +167,6 @@ function refreshState() { if (dirty()) msg("저장하지 않은 변경이 있습
 
 // ---------- 편집 화면 ----------
 function render() {
-  var groupOpts = function () {
-    var o = [];
-    data.sections.forEach(function (s, si) { s.groups.forEach(function (g, gi) { o.push([si + "/" + gi, s.title + " › " + (g.title || "(이름 없음)")]); }); });
-    return o;
-  };
   el("secs").innerHTML = data.sections.map(function (s, si) {
     return '<section class="' + s.key + '"><h2><span>' + escHtml(s.title) + '</span>' +
       '<button class="sm" data-a="sup" data-p="' + si + '" ' + (si === 0 ? "disabled" : "") + ' title="구역을 위로">↑</button>' +
@@ -151,9 +188,7 @@ function render() {
               '<div class="tools">' +
                 '<button class="sm" data-a="up" data-p="' + q + '" ' + (ai === 0 ? "disabled" : "") + '>↑ 위로</button>' +
                 '<button class="sm" data-a="down" data-p="' + q + '" ' + (ai === g.apps.length - 1 ? "disabled" : "") + '>↓ 아래로</button>' +
-                '<select class="sm" data-a="move" data-p="' + q + '" style="width:auto;padding:4px 6px;font-size:13px"><option value="">다른 묶음으로 옮기기…</option>' +
-                  groupOpts().filter(function (o) { return o[0] !== p; }).map(function (o) { return '<option value="' + o[0] + '">' + escHtml(o[1]) + '</option>'; }).join("") +
-                '</select>' +
+                '<button class="sm" data-a="move" data-p="' + q + '">다른 묶음으로 옮기기…</button>' +
                 (safeLink(a.url) ? '<a class="sm" href="' + escHtml(safeLink(a.url)) + '" target="_blank" rel="noopener" style="font-size:13px;align-self:center;margin:0 4px">열어 보기</a>' : '') +
                 '<button class="sm del" data-a="del" data-p="' + q + '">삭제</button>' +
               '</div></div>';
@@ -183,15 +218,36 @@ el("secs").addEventListener("input", function (e) {
   }
   refreshState();
 });
-el("secs").addEventListener("change", function (e) {
-  var t = e.target; if (t.dataset.a !== "move" || !t.value) return;
-  var x = at(t.dataset.p), to = at(t.value);
+var mv = el("mv"), mvFrom = null;
+function openMove(q) {
+  var x = at(q), a = x.g.apps[x.i], cur = x.k[0] + "/" + x.k[1];
+  mvFrom = q;
+  el("mv-app").textContent = "‘" + (a.name || "이름 없는 앱") + "’을(를) 옮길 묶음을 고르세요.";
+  el("mv-list").innerHTML = data.sections.map(function (s, si) {
+    return '<div class="' + s.key + '"><div class="mv-sec">' + escHtml(s.title) + '</div>' +
+      s.groups.map(function (g, gi) {
+        var v = si + "/" + gi, here = v === cur;
+        return '<button class="mv-opt" value="' + v + '"' + (here ? " disabled" : "") + '><span>' + escHtml(g.title || "(이름 없는 묶음)") + '</span>' +
+          '<small>' + (here ? "지금 묶음" : "앱 " + g.apps.length + "개") + '</small></button>';
+      }).join("") + '</div>';
+  }).join("");
+  mv.returnValue = "";
+  mv.showModal();
+}
+mv.addEventListener("click", function (e) { if (e.target === mv) mv.close(""); });
+mv.addEventListener("close", function () {
+  var v = mv.returnValue; if (!v || !mvFrom) return;
+  var x = at(mvFrom), to = at(v);
   to.g.apps.push(x.g.apps.splice(x.i, 1)[0]);
+  mvFrom = null;
   render();
+  var b = el("secs").querySelector('[data-ico="' + v + "/" + (to.g.apps.length - 1) + '"]'), box = b && b.closest(".app");
+  if (box) { box.scrollIntoView({ block: "center", behavior: "smooth" }); box.classList.add("flash"); setTimeout(function () { box.classList.remove("flash"); }, 1900); }
 });
 el("secs").addEventListener("click", function (e) {
   var t = e.target.closest("button[data-a]"); if (!t) return;
   var a = t.dataset.a, p = t.dataset.p;
+  if (a === "move") { openMove(p); return; }
   if (a === "sup" || a === "sdown") { var si = +p; swap(data.sections, si, a === "sup" ? si - 1 : si + 1); render(); return; }
   if (a === "gadd") { data.sections[+p].groups.push({ title: "", apps: [{ icon: "letter", name: "", desc: "", url: "" }] }); render(); return; }
   var x = at(p), gs = x.s.groups, gi = x.k[1];
