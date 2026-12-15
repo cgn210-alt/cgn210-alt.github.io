@@ -29,6 +29,8 @@
   h2 { font-size: 17px; margin: 0 0 10px; padding-left: 10px; border-left: 4px solid var(--accent); display: flex; align-items: center; gap: 6px; }
   h2 span { flex: 1; }
   h2 button { font-weight: 400; }
+  h2 .seg button { width: 36px; height: 32px; padding: 0; font-size: 15px; }
+  h2 .seg button:not(:disabled):hover { background: var(--bg); }
   .ico { flex: none; width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center;
     background: color-mix(in srgb, var(--accent) 13%, transparent); color: var(--accent); }
   .ico svg { width: 22px; height: 22px; }
@@ -199,8 +201,10 @@ function refreshState() { if (dirty()) msg("저장하지 않은 변경이 있습
 function render() {
   el("secs").innerHTML = data.sections.map(function (s, si) {
     return '<section class="' + s.key + '"><h2><span>' + escHtml(s.title) + '</span>' +
-      '<button class="sm" data-a="sup" data-p="' + si + '" ' + (si === 0 ? "disabled" : "") + ' title="구역을 위로">↑</button>' +
-      '<button class="sm" data-a="sdown" data-p="' + si + '" ' + (si === data.sections.length - 1 ? "disabled" : "") + ' title="구역을 아래로">↓</button></h2>' +
+      '<span class="seg">' +
+        '<button data-a="sup" data-p="' + si + '" ' + (si === 0 ? "disabled" : "") + ' title="구역을 위로" aria-label="구역을 위로">↑</button>' +
+        '<button data-a="sdown" data-p="' + si + '" ' + (si === data.sections.length - 1 ? "disabled" : "") + ' title="구역을 아래로" aria-label="구역을 아래로">↓</button>' +
+      '</span></h2>' +
       s.groups.map(function (g, gi) {
         var p = si + "/" + gi;
         return '<div class="group">' +
