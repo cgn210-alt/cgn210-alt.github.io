@@ -6,6 +6,7 @@
 <meta name="robots" content="noindex">
 <title>앱 모음 관리자</title>
 <link rel="icon" type="image/png" href="/favicon.png">
+<script src="/updated.js?v=1"></script>
 <style>
   :root { --bg:#f5f5f4; --card:#fff; --text:#1c1917; --sub:#57534e; --line:#e7e5e4; --jjr:#6d28d9; --cgn:#ea580c; --err:#b91c1c; --ok:#15803d; }
   * { box-sizing: border-box; }
@@ -79,6 +80,7 @@
     <p class="muted" style="margin-bottom:16px">앱을 추가·수정한 뒤 아래 <b>저장</b>을 누르면 앱 모음에 바로 반영됩니다. 이름이나 주소가 빈 앱은 앱 모음에 보이지 않습니다.</p>
     <div id="secs"></div>
   </div>
+  <div id="cgn-updated"></div>
 </main>
 
 <div class="bar hidden" id="bar">
@@ -196,7 +198,7 @@ el("save").onclick = function () {
   out.updatedAt = firebase.database.ServerValue.TIMESTAMP;
   el("save").disabled = true; msg("저장하는 중…");
   db.ref("hub/apps").set(out).then(function () {
-    saved = JSON.stringify(data); msg("저장했습니다. 앱 모음에 바로 반영됩니다.", "ok");
+    saved = JSON.stringify(data); msg("저장했습니다. 앱 모음에 바로 반영됩니다.", "ok"); cgnUpdated(Date.now());
   }).catch(function (e) { msg("저장하지 못했습니다: " + e.message, "err"); })
     .then(function () { el("save").disabled = false; });
 };
@@ -233,6 +235,7 @@ if (!FIREBASE_CONFIG.databaseURL) {
     db.ref("hub/apps").once("value").then(function (snap) {
       var v = snap.val();
       data = normApps(v && v.sections ? v : DEFAULT_APPS);
+      if (v && v.updatedAt) cgnUpdated(v.updatedAt);
       saved = JSON.stringify(data);
       show("editor", true); render();
       if (!(v && v.sections)) msg("아직 저장된 목록이 없어 기본 목록을 불러왔습니다. 저장하면 이 목록이 앱 모음에 쓰입니다.");
