@@ -6,6 +6,11 @@
 <title>앱 모음</title>
 <meta property="og:title" content="앱 모음">
 <meta property="og:description" content="중종로공동체 · CGN 사내 웹앱 바로가기">
+<meta name="theme-color" content="#ea580c">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="앱 모음">
 <style>
   :root {
     --bg: #f5f5f4;
@@ -55,12 +60,28 @@
   a.card:hover { border-color: var(--accent); }
   .name { font-weight: 600; font-size: 15px; }
   .desc { color: var(--sub); font-size: 13px; margin-top: 2px; }
+  /* 홈 화면에 추가 안내(휴대폰에서만, 이미 추가해서 열었으면 숨김) */
+  .install { display: none; margin: -16px 0 28px; padding: 14px 16px; background: var(--card);
+    border: 1px solid var(--line); border-radius: 10px; font-size: 14px; }
+  .install.show { display: block; }
+  .install b { display: block; margin-bottom: 4px; }
+  .install p { margin: 0; color: var(--sub); font-size: 13px; }
+  .install button { margin-top: 10px; padding: 10px 14px; border: 0; border-radius: 8px;
+    background: var(--cgn); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+  .install .x { float: right; margin: -6px -8px 0 0; padding: 4px 8px; background: none; color: var(--sub); font-weight: 400; }
 </style>
 </head>
 <body>
 <main>
   <h1>앱 모음</h1>
   <p class="lead">중종로공동체와 CGN 사내에서 쓰는 웹앱 바로가기입니다.</p>
+
+  <div class="install" id="install">
+    <button class="x" id="install-close" aria-label="닫기">✕</button>
+    <b>휴대폰 홈 화면에 추가하기</b>
+    <p id="install-msg"></p>
+    <button id="install-btn" hidden></button>
+  </div>
 
   <section class="jjr">
     <h2>중종로공동체</h2>
@@ -91,10 +112,6 @@
 
     <h3>섬김 · 행사</h3>
     <div class="grid">
-      <a class="card" href="https://cgn210-alt.github.io/jjr-baecharyo/funeral_transport.html">
-        <div class="name">조문 차량 배차표</div>
-        <div class="desc">조문 차량 탑승 배차</div>
-      </a>
       <a class="card" href="https://cgn210-alt.github.io/jjr-sarabat2026/sarabat.html">
         <div class="name">2026 사르밧 프로젝트</div>
         <div class="desc">감사의 쌀 나눔 순별 현황</div>
@@ -114,6 +131,10 @@
       <a class="card" href="https://cgn210-alt.github.io/cgn-budget/">
         <div class="name">2027 경영관리실 예산 총괄</div>
         <div class="desc">허용 계정 전용</div>
+      </a>
+      <a class="card" href="https://cgn210-alt.github.io/jjr-baecharyo/funeral_transport.html">
+        <div class="name">조문 차량 배차표</div>
+        <div class="desc">조문 차량 탑승 배차</div>
       </a>
     </div>
 
@@ -150,5 +171,41 @@
     </div>
   </section>
 </main>
+<script>
+(function () {
+  var box = document.getElementById('install'), msg = document.getElementById('install-msg'), btn = document.getElementById('install-btn');
+  var ua = navigator.userAgent;
+  var installed = navigator.standalone || matchMedia('(display-mode: minimal-ui), (display-mode: standalone)').matches;
+  var mobile = /Android|iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var store = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+                set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+  if (installed || !mobile || store.get('installHidden')) return;
+  function show(text, label, onClick) {
+    msg.textContent = text;
+    if (label) { btn.textContent = label; btn.hidden = false; btn.onclick = onClick; } else { btn.hidden = true; }
+    box.classList.add('show');
+  }
+  document.getElementById('install-close').onclick = function () { box.classList.remove('show'); store.set('installHidden', '1'); };
+  var ios = /iPhone|iPad|iPod/i.test(ua) || navigator.platform === 'MacIntel';
+  if (/KAKAOTALK/i.test(ua)) {
+    // 카카오톡 안의 창에서는 홈 화면에 추가할 수 없어 기본 브라우저로 먼저 연다
+    show('카카오톡 안에서는 추가할 수 없습니다. 아래 버튼으로 ' + (ios ? 'Safari' : '기본 브라우저') + '에서 연 뒤 추가해 주세요.', '브라우저로 열기', function () {
+      location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href);
+    });
+  } else if (ios) {
+    show('Safari 아래쪽 공유 버튼(□↑)을 누르고 "홈 화면에 추가"를 고르면 앱처럼 바로 열 수 있습니다.');
+  } else {
+    show('브라우저 메뉴(⋮)에서 "홈 화면에 추가" 또는 "앱 설치"를 누르면 앱처럼 바로 열 수 있습니다.');
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      show('버튼을 누르면 홈 화면에 아이콘이 생깁니다.', '홈 화면에 추가', function () {
+        e.prompt();
+        e.userChoice.then(function (r) { if (r.outcome === 'accepted') box.classList.remove('show'); });
+      });
+    });
+  }
+  window.addEventListener('appinstalled', function () { box.classList.remove('show'); });
+})();
+</script>
 </body>
 </html>
