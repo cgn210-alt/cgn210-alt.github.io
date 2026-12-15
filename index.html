@@ -73,17 +73,24 @@
   .name { display: block; font-weight: 600; font-size: 15px; }
   .desc { display: block; color: var(--sub); font-size: 13px; margin-top: 2px; }
   /* 홈 화면에 추가 안내(휴대폰에서만, 이미 추가해서 열었으면 숨김) */
-  .install { display: none; margin: -16px 0 28px; padding: 14px 16px; background: var(--card);
+  /* 평소에는 한 줄만 보이고, 누르면 방법이 펼쳐진다 */
+  .install { display: none; margin: -20px 0 24px; background: var(--card);
     border: 1px solid var(--line); border-radius: 10px; font-size: 14px; }
   .install.show { display: block; }
-  .install b { display: block; margin-bottom: 4px; }
+  .install .row { display: flex; align-items: center; }
+  .install .head { flex: 1; display: flex; align-items: center; gap: 6px; padding: 10px 14px; border: 0; background: none;
+    color: var(--text); font: inherit; font-size: 14px; font-weight: 600; text-align: left; cursor: pointer; }
+  .install .head .arr { color: var(--sub); transition: transform .15s; }
+  .install.open .head .arr { transform: rotate(90deg); }
+  .install .body { display: none; padding: 0 14px 14px; }
+  .install.open .body { display: block; }
   .install p { margin: 0; color: var(--sub); font-size: 13px; }
-  .install button { margin-top: 10px; padding: 10px 14px; border: 0; border-radius: 8px;
+  .install .go { margin-top: 10px; padding: 10px 14px; border: 0; border-radius: 8px;
     background: var(--cgn); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
   .foot { margin-top: 8px; text-align: center; }
   .foot #cgn-updated { padding-bottom: 6px !important; }
   .foot a { font-size: 12px; color: var(--sub); }
-  .install .x { float: right; margin: -6px -8px 0 0; padding: 4px 8px; background: none; color: var(--sub); font-weight: 400; }
+  .install .x { padding: 10px 14px; border: 0; background: none; color: var(--sub); font: inherit; cursor: pointer; }
 </style>
 </head>
 <body>
@@ -92,10 +99,14 @@
   <p class="lead">CGN 사내와 중종로공동체에서 쓰는 웹앱 바로가기입니다.</p>
 
   <div class="install" id="install">
-    <button class="x" id="install-close" aria-label="닫기">✕</button>
-    <b>휴대폰 홈 화면에 추가하기</b>
-    <p id="install-msg"></p>
-    <button id="install-btn" hidden></button>
+    <div class="row">
+      <button class="head" id="install-toggle" aria-expanded="false">홈 화면에 추가하기 <span class="arr">›</span></button>
+      <button class="x" id="install-close" aria-label="안내 닫기">✕</button>
+    </div>
+    <div class="body">
+      <p id="install-msg"></p>
+      <button class="go" id="install-btn" hidden></button>
+    </div>
   </div>
 
   <div id="apps"></div>
@@ -147,6 +158,8 @@
     box.classList.add('show');
   }
   document.getElementById('install-close').onclick = function () { box.classList.remove('show'); store.set('installHidden', '1'); };
+  var tog = document.getElementById('install-toggle');
+  tog.onclick = function () { var o = box.classList.toggle('open'); tog.setAttribute('aria-expanded', o ? 'true' : 'false'); };
   var ios = /iPhone|iPad|iPod/i.test(ua) || navigator.platform === 'MacIntel';
   if (/KAKAOTALK/i.test(ua)) {
     // 카카오톡 안의 창에서는 홈 화면에 추가할 수 없어 기본 브라우저로 먼저 연다
