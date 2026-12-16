@@ -85,6 +85,11 @@ var ICONS = {
 // 저장된 목록에 그림이 없으면 기본 목록에서 같은 주소의 그림을 찾아 쓴다
 var ICON_BY_URL = {};
 DEFAULT_APPS.sections.forEach(function (s) { s.groups.forEach(function (g) { g.apps.forEach(function (a) { if (a.icon) ICON_BY_URL[a.url] = a.icon; }); }); });
+// 관리자 페이지에서 '첫 글자'로 저장된 앱 중 그림을 정해 둔 주소(관리자에서 다른 그림을 고르면 그 그림이 우선)
+var ICON_FIX = {
+  "https://cgn210-alt.github.io/jjr-baecharyo/admin.html": "sliders",
+  "https://cgn210-alt.github.io/cgn-links/": "link"
+};
 // 아이콘 칸 HTML: 그림이 없으면(letter) 앱 이름 첫 글자
 function iconHtml(a) {
   var k = a.icon, ic = ICONS[k];
@@ -112,7 +117,7 @@ function normApps(d) {
   return { sections: secs.map(function (s) {
     return { key: (s.key === "jjr" || s.key === "me") ? s.key : "cgn", title: s.title || "", groups: [].concat(s.groups || []).filter(Boolean).map(function (g) {
       return { title: g.title || "", apps: [].concat(g.apps || []).filter(Boolean).map(function (a) {
-        var icon = (a.icon === "letter" || ICONS[a.icon]) ? a.icon : (ICON_BY_URL[a.url] || "letter");
+        var icon = ICONS[a.icon] ? a.icon : (a.icon === "letter" && !ICON_FIX[a.url]) ? "letter" : (ICON_FIX[a.url] || ICON_BY_URL[a.url] || "letter");
         return { icon: icon, name: a.name || "", desc: a.desc || "", url: a.url || "" };
       })};
     })};
