@@ -40,6 +40,16 @@ var DEFAULT_APPS = {
           { icon: "rice", name: "2026 사르밧 프로젝트", desc: "감사의 쌀 나눔 순별 현황", url: "https://cgn210-alt.github.io/jjr-sarabat2026/sarabat.html" }
         ]}
       ]
+    },
+    {
+      key: "me",
+      title: "개인",
+      groups: [
+        { title: "결혼식", apps: [
+          { icon: "heart", name: "결혼식 하객 접수", desc: "식장 하객 접수 · 허용 계정 로그인", url: "https://cgn210-alt.github.io/wedding-guest/" },
+          { icon: "check", name: "하객 접수 관리자", desc: "명단 · 통계 · 답례 관리", url: "https://cgn210-alt.github.io/wedding-guest/admin.html" }
+        ]}
+      ]
     }
   ]
 };
@@ -93,9 +103,13 @@ function safeLink(u) {
 }
 // Firebase는 빈 배열을 저장하지 않으므로 읽을 때 빈 값을 채워 넣는다
 function normApps(d) {
-  var secs = (d && d.sections) ? [].concat(d.sections) : [];
-  return { sections: secs.filter(Boolean).map(function (s) {
-    return { key: s.key === "jjr" ? "jjr" : "cgn", title: s.title || "", groups: [].concat(s.groups || []).filter(Boolean).map(function (g) {
+  var secs = (d && d.sections) ? [].concat(d.sections).filter(Boolean) : [];
+  // 저장된 목록에 없는 구역(나중에 새로 만든 구역)은 기본 목록에서 붙인다
+  if (secs.length) DEFAULT_APPS.sections.forEach(function (ds) {
+    if (!secs.some(function (s) { return s.key === ds.key; })) secs.push(ds);
+  });
+  return { sections: secs.map(function (s) {
+    return { key: (s.key === "jjr" || s.key === "me") ? s.key : "cgn", title: s.title || "", groups: [].concat(s.groups || []).filter(Boolean).map(function (g) {
       return { title: g.title || "", apps: [].concat(g.apps || []).filter(Boolean).map(function (a) {
         var icon = (a.icon === "letter" || ICONS[a.icon]) ? a.icon : (ICON_BY_URL[a.url] || "letter");
         return { icon: icon, name: a.name || "", desc: a.desc || "", url: a.url || "" };

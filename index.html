@@ -27,6 +27,7 @@
     --line: #e7e5e4;
     --jjr: #6d28d9;
     --cgn: #ea580c;
+    --me: #0d9488;
   }
   @media (prefers-color-scheme: dark) {
     :root {
@@ -37,6 +38,7 @@
       --line: #44403c;
       --jjr: #a78bfa;
       --cgn: #fb923c;
+      --me: #2dd4bf;
     }
   }
   * { box-sizing: border-box; }
@@ -57,6 +59,7 @@
   }
   .jjr { --accent: var(--jjr); }
   .cgn { --accent: var(--cgn); }
+  .me { --accent: var(--me); }
   h3 { font-size: 13px; color: var(--sub); font-weight: 600; margin: 18px 0 8px; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
   a.card {
@@ -116,7 +119,7 @@
     <a href="/admin.html">관리자</a>
   </footer>
 </main>
-<script src="apps-data.js?v=3"></script>
+<script src="apps-data.js?v=4"></script>
 <script src="firebase-config.js?v=2"></script>
 <script>
 // 기본 목록을 먼저 보여 주고, Firebase 설정이 있으면 저장된 목록으로 바꾼다
