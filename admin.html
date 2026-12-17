@@ -95,8 +95,22 @@
   .bar button { height: 40px; padding: 0 18px; border-radius: 10px; font-size: 15px; white-space: nowrap; }
   .bar #reset { color: var(--sub); }
   .bar #reset:not(:disabled):hover { background: var(--bg); }
-  .bar #save { min-width: 96px; }
+  .bar #save { min-width: 96px; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    transition: background-color .25s, border-color .25s, transform .12s; }
   .bar #save:not(:disabled):hover { filter: brightness(.95); }
+  .bar #save:not(:disabled):active { transform: scale(.95); }
+  /* 저장 버튼 상태: 저장 중(돌아가는 표시) → 저장됨(초록, 체크가 그려짐) / 실패(빨강, 흔들림) */
+  .bar #save.busy:disabled { opacity: 1; }
+  .bar #save .spin { width: 15px; height: 15px; border: 2px solid rgba(255,255,255,.45); border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite; }
+  .bar #save.done { background: var(--ok); border-color: var(--ok); animation: pop .4s ease; }
+  .bar #save.done svg { width: 18px; height: 18px; }
+  .bar #save.done svg path { stroke-dasharray: 22; stroke-dashoffset: 22; animation: draw .35s .1s ease forwards; }
+  .bar #save.fail { background: var(--err); border-color: var(--err); animation: shake .4s ease; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes pop { 0% { transform: scale(1); } 40% { transform: scale(1.08); } 100% { transform: scale(1); } }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  @keyframes shake { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
+  @media (prefers-reduced-motion: reduce) { .bar #save, .bar #save .spin, .bar #save.done svg path { animation: none !important; stroke-dashoffset: 0; } }
   @media (max-width: 520px) {
     .bar .in { flex-wrap: wrap; }
     .bar .msg { flex-basis: 100%; font-size: 13px; }
@@ -371,19 +385,34 @@ el("secs").addEventListener("click", function (e) {
 });
 
 // ---------- 저장 ----------
+// 저장 버튼 모양을 상태에 맞게 바꾼다(저장됨·실패는 잠시 뒤 원래대로)
+var saveTimer = null;
+function saveBtn(state) {
+  var b = el("save");
+  clearTimeout(saveTimer);
+  b.className = "pri" + (state ? " " + state : "");
+  b.disabled = state === "busy";
+  b.innerHTML = state === "busy" ? '<span class="spin" aria-hidden="true"></span>저장 중' :
+    state === "done" ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>저장됨' :
+    state === "fail" ? "다시 저장" : "저장";
+  if (state === "done" || state === "fail") {
+    try { if (navigator.vibrate) navigator.vibrate(state === "done" ? 40 : [60, 50, 60]); } catch (e) {}
+    saveTimer = setTimeout(function () { saveBtn(""); }, state === "done" ? 2200 : 2600);
+  }
+}
 el("save").onclick = function () {
   var bad = [];
   data.sections.forEach(function (s) { s.groups.forEach(function (g) { g.apps.forEach(function (a) {
     if (a.url && !safeLink(a.url)) bad.push(a.name || a.url);
   }); }); });
-  if (bad.length) { msg("주소가 올바르지 않습니다(https://로 시작): " + bad.join(", "), "err"); return; }
+  if (bad.length) { msg("주소가 올바르지 않습니다(https://로 시작): " + bad.join(", "), "err"); saveBtn("fail"); return; }
   var out = normApps(data);
   out.updatedAt = firebase.database.ServerValue.TIMESTAMP;
-  el("save").disabled = true; msg("저장하는 중…");
+  saveBtn("busy"); msg("저장하는 중…");
   db.ref("hub/apps").set(out).then(function () {
     saved = JSON.stringify(data); msg("저장했습니다. 앱 모음에 바로 반영됩니다.", "ok"); cgnUpdated(Date.now());
-  }).catch(function (e) { msg("저장하지 못했습니다: " + e.message, "err"); })
-    .then(function () { el("save").disabled = false; });
+    saveBtn("done");
+  }).catch(function (e) { msg("저장하지 못했습니다: " + e.message, "err"); saveBtn("fail"); });
 };
 el("reset").onclick = function () {
   if (!dirty() || !confirm("저장하지 않은 변경을 버리고 마지막 저장 상태로 되돌릴까요?")) return;
