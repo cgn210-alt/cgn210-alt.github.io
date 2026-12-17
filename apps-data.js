@@ -1,57 +1,11 @@
-// 앱 모음 기본 목록
-// Firebase 설정 전이거나 Firebase에 저장된 목록이 없을 때 이 목록이 보입니다.
-// 관리자 페이지(admin.html)에서 처음 저장할 때도 이 목록에서 시작합니다.
+// 앱 모음 기본 구역
+// 앱 모음은 마스터 계정만 볼 수 있으므로, 앱 목록은 공개 파일에 두지 않고 Firebase(hub/apps)에만 저장합니다.
+// 여기에는 구역 틀만 둡니다. 앱 추가·수정은 관리자 페이지(admin.html)에서 합니다.
 var DEFAULT_APPS = {
   sections: [
-    {
-      key: "cgn",
-      title: "CGN 사내",
-      groups: [
-        { title: "업무 · 행정", apps: [
-          { icon: "car", name: "CGN 주차 신청", desc: "별관 · 남경 주차 주간 신청", url: "https://cgn210-alt.github.io/cgn-parking/" },
-          { icon: "chart", name: "2027 경영관리실 예산 총괄", desc: "허용 계정 전용", url: "https://cgn210-alt.github.io/cgn-budget/" },
-          { icon: "bus", name: "조문 차량 배차표", desc: "조문 차량 탑승 배차", url: "https://cgn210-alt.github.io/jjr-baecharyo/funeral_transport.html" }
-        ]},
-        { title: "예배 · 섬김", apps: [
-          { icon: "music", name: "EM1 · CGN 찬양팀", desc: "매일 아침, 오직 한 분께 · 회사 메일 로그인", url: "https://cgn210-alt.github.io/cgn-praise/" }
-        ]},
-        { title: "사내 안내", apps: [
-          { icon: "apple", name: "철하네 꿀 부사사과", desc: "가격 안내와 주문 계산기", url: "https://cgn210-alt.github.io/cgn-apple/" },
-          { icon: "wheel", name: "빙글빙글, 나의 땡스!", desc: "연말 공동 나눔 캠페인 돌림판", url: "https://cgn210-alt.github.io/cgn-thanks-wheel/" }
-        ]},
-        { title: "콘텐츠", apps: [
-          { icon: "book", name: "날마다", desc: "일일통독 · 생명의 삶 · 퐁당", url: "https://cgn210-alt.github.io/nalmada-daily/" },
-          { icon: "sliders", name: "날마다 관리자", desc: "날짜별 콘텐츠 사전 등록 (등록된 구글 계정)", url: "https://cgn210-alt.github.io/nalmada-daily/?admin" }
-        ]}
-      ]
-    },
-    {
-      key: "jjr",
-      title: "중종로공동체",
-      groups: [
-        { title: "예배 · 기도", apps: [
-          { icon: "doc", name: "순예배 주보", desc: "순예배 순서와 한 주간의 기도제목", url: "https://cgn210-alt.github.io/jjr-sunmoim/sunmoim.html" },
-          { icon: "flower", name: "기도로 잇고, 예배로 피어나다", desc: "상반기 종강예배 & 릴레이 기도", url: "https://cgn210-alt.github.io/jjr-jonggangye-2026/" }
-        ]},
-        { title: "조직 · 명단", apps: [
-          { icon: "org", name: "조직도", desc: "공동체 섬김 조직과 다락방 구성", url: "https://cgn210-alt.github.io/jjr-org/orgchart.html" },
-          { icon: "people", name: "다락방별 명단", desc: "믿음 · 소망 · 사랑 다락방과 순 구성", url: "https://cgn210-alt.github.io/jjr-org/org.html" }
-        ]},
-        { title: "섬김 · 행사", apps: [
-          { icon: "rice", name: "2026 사르밧 프로젝트", desc: "감사의 쌀 나눔 순별 현황", url: "https://cgn210-alt.github.io/jjr-sarabat2026/sarabat.html" }
-        ]}
-      ]
-    },
-    {
-      key: "me",
-      title: "개인",
-      groups: [
-        { title: "결혼식", apps: [
-          { icon: "heart", name: "결혼식 하객 접수", desc: "식장 하객 접수 · 허용 계정 로그인", url: "https://cgn210-alt.github.io/wedding-guest/" },
-          { icon: "check", name: "하객 접수 관리자", desc: "명단 · 통계 · 답례 관리", url: "https://cgn210-alt.github.io/wedding-guest/admin.html" }
-        ]}
-      ]
-    }
+    { key: "cgn", title: "CGN 사내", groups: [] },
+    { key: "jjr", title: "중종로공동체", groups: [] },
+    { key: "me", title: "개인", groups: [] }
   ]
 };
 

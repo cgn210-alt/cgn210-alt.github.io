@@ -94,6 +94,13 @@
   .foot #cgn-updated { padding-bottom: 6px !important; }
   .foot a { font-size: 12px; color: var(--sub); }
   .install .x { padding: 10px 14px; border: 0; background: none; color: var(--sub); font: inherit; cursor: pointer; }
+  /* 로그인 화면(마스터 계정만 목록을 볼 수 있음) */
+  .gate { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 24px 18px; text-align: center; margin-bottom: 24px; }
+  .gate p { margin: 0 0 14px; color: var(--sub); font-size: 14px; }
+  .gate button { padding: 10px 18px; border: 0; border-radius: 8px; background: var(--cgn); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+  .gate button.sub { background: none; color: var(--sub); border: 1px solid var(--line); }
+  .hidden { display: none !important; }
+  .foot button { border: 0; background: none; padding: 0; margin-left: 10px; font: inherit; font-size: 12px; color: var(--sub); text-decoration: underline; cursor: pointer; }
 </style>
 </head>
 <body>
@@ -112,35 +119,63 @@
     </div>
   </div>
 
+  <div class="gate" id="gate">
+    <p id="gate-msg">확인하는 중…</p>
+    <button class="hidden" id="in">구글 계정으로 로그인</button>
+    <button class="sub hidden" id="other">다른 계정으로 로그인</button>
+  </div>
+
   <div id="apps"></div>
 
   <footer class="foot">
     <div id="cgn-updated"></div>
-    <a href="/admin.html">관리자</a>
+    <a href="/admin.html">관리자</a><button class="hidden" id="out">로그아웃</button>
   </footer>
 </main>
-<script src="apps-data.js?v=6"></script>
+<script src="apps-data.js?v=7"></script>
 <script src="firebase-config.js?v=2"></script>
 <script>
-// 기본 목록을 먼저 보여 주고, Firebase 설정이 있으면 저장된 목록으로 바꾼다
+// 마스터 계정으로 로그인해야 Firebase에 저장된 목록을 불러와 보여 준다
 (function () {
   var root = document.getElementById('apps');
-  var KEY = 'hubAppsCache';
-  var cached = null;
-  try { cached = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
-  renderApps(root, cached || DEFAULT_APPS);
-  if (typeof FIREBASE_CONFIG === 'undefined' || !FIREBASE_CONFIG.databaseURL) return;
+  function el(id) { return document.getElementById(id); }
+  function show(id, on) { el(id).classList.toggle('hidden', !on); }
+  function lc(s) { return String(s || '').toLowerCase(); }
+  // 예전에 이 기기에 남겨 둔 목록 사본은 지운다
+  try { localStorage.removeItem('hubAppsCache'); } catch (e) {}
+  if (typeof FIREBASE_CONFIG === 'undefined' || !FIREBASE_CONFIG.databaseURL) { el('gate-msg').textContent = 'Firebase 설정이 없습니다.'; return; }
   var base = 'https://www.gstatic.com/firebasejs/9.23.0/';
   function load(src, cb) { var t = document.createElement('script'); t.src = src; t.onload = cb; document.head.appendChild(t); }
   load(base + 'firebase-app-compat.js', function () {
-    load(base + 'firebase-database-compat.js', function () {
-      firebase.initializeApp(FIREBASE_CONFIG);
-      firebase.database().ref('hub/apps').on('value', function (snap) {
-        var v = snap.val();
-        var data = v && v.sections ? normApps(v) : DEFAULT_APPS;
-        renderApps(root, data);
-        if (v && v.updatedAt) cgnUpdated(v.updatedAt);
-        try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {}
+    load(base + 'firebase-auth-compat.js', function () {
+      load(base + 'firebase-database-compat.js', function () {
+        firebase.initializeApp(FIREBASE_CONFIG);
+        var ref = firebase.database().ref('hub/apps');
+        function signIn() {
+          var p = new firebase.auth.GoogleAuthProvider();
+          p.setCustomParameters({ prompt: 'select_account' });
+          firebase.auth().signInWithPopup(p).catch(function (e) {
+            if (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment') firebase.auth().signInWithRedirect(p);
+            else if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') alert('로그인에 실패했습니다: ' + e.message);
+          });
+        }
+        el('in').onclick = signIn;
+        el('other').onclick = el('out').onclick = function () { firebase.auth().signOut(); };
+        firebase.auth().onAuthStateChanged(function (u) {
+          var master = u && u.emailVerified && lc(u.email) === lc(MASTER_EMAIL);
+          ref.off();
+          root.innerHTML = '';
+          show('gate', !master); show('in', !u); show('other', !!u && !master); show('out', !!u);
+          if (!u) { el('gate-msg').textContent = '앱 모음은 로그인한 뒤에 볼 수 있습니다.'; return; }
+          if (!master) { el('gate-msg').textContent = u.email + ' 계정은 볼 수 없습니다.'; return; }
+          ref.on('value', function (snap) {
+            var v = snap.val();
+            renderApps(root, v && v.sections ? v : DEFAULT_APPS);
+            if (v && v.updatedAt) cgnUpdated(v.updatedAt);
+          }, function (e) {
+            show('gate', true); el('gate-msg').textContent = '목록을 불러오지 못했습니다: ' + e.message;
+          });
+        });
       });
     });
   });
