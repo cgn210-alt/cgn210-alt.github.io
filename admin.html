@@ -36,7 +36,10 @@
   .ico svg { width: 22px; height: 22px; }
   .ico.letter { font-weight: 700; font-size: 17px; }
   .app .row.pick { align-items: center; }
-  .app .row.pick select { flex: 1; }
+  .ipick { flex: 1; display: flex; align-items: center; gap: 10px; padding: 6px 12px 6px 6px; text-align: left; }
+  .ipick:hover { border-color: var(--accent); }
+  .ipick .ipl { flex: 1; min-width: 0; font-weight: 600; }
+  .ipick .ipc { color: var(--sub); font-size: 13px; }
   .jjr { --accent: var(--jjr); } .cgn { --accent: var(--cgn); } .me { --accent: var(--me); }
   .group { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin-bottom: 10px; }
   .ghead { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }
@@ -130,6 +133,15 @@
     .mv-ft { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
     .mv-ft button { flex: 1; }
   }
+  /* 그림 고르기 창 */
+  .ip-find { padding: 10px 14px 0; }
+  .ip-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; padding: 12px 14px 14px; }
+  .ip-opt { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 4px 8px; border-radius: 10px; }
+  .ip-opt span:last-child { font-size: 12px; line-height: 1.3; color: var(--text); word-break: keep-all; text-align: center; }
+  .ip-opt:hover, .ip-opt:focus-visible { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 6%, #fff); outline: none; }
+  .ip-opt.on { border: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 8%, #fff); padding: 9px 3px 7px; }
+  .ip-opt.on span:last-child { color: var(--accent); font-weight: 700; }
+  .ip-none { grid-column: 1 / -1; text-align: center; color: var(--sub); font-size: 13px; padding: 16px 0; }
   .app.flash { animation: flash 1.8s ease; border-radius: 8px; }
   @keyframes flash { 0%, 35% { background: color-mix(in srgb, var(--accent) 14%, transparent); } 100% { background: transparent; } }
   code { background: var(--bg); padding: 1px 5px; border-radius: 4px; }
@@ -183,7 +195,19 @@
   </form>
 </dialog>
 
-<script src="apps-data.js?v=7"></script>
+<dialog class="mv" id="ip">
+  <form method="dialog">
+    <div class="mv-hd">
+      <div><b>카드 그림 고르기</b><div class="mv-app" id="ip-app"></div></div>
+      <button class="mv-x" value="" aria-label="닫기">✕</button>
+    </div>
+    <div class="ip-find"><input id="ip-q" type="search" placeholder="그림 이름으로 찾기 (예: 교회, 영상, 후원)" autocomplete="off"></div>
+    <div class="mv-list" id="ip-list"></div>
+    <div class="mv-ft"><button value="">취소</button></div>
+  </form>
+</dialog>
+
+<script src="apps-data.js?v=8"></script>
 <script src="firebase-config.js?v=2"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
@@ -218,7 +242,7 @@ function render() {
             var q = p + "/" + ai, bad = a.url && !safeLink(a.url);
             return '<div class="app' + (!a.name && !a.url ? " blank" : "") + '">' +
               '<div class="newtag">새 앱 · 이름과 주소를 넣어 주세요</div>' +
-              '<div class="row pick"><span data-ico="' + q + '">' + iconHtml(a) + '</span><select data-f="icon" data-p="' + q + '">' + iconOpts(a.icon) + '</select></div>' +
+              '<div class="row pick"><button type="button" class="ipick" data-a="icon" data-p="' + q + '"><span data-ico="' + q + '">' + iconHtml(a) + '</span><span class="ipl">' + escHtml(iconLabel(a.icon)) + '</span><span class="ipc">바꾸기 ▾</span></button></div>' +
               '<div class="row"><input data-f="name" data-p="' + q + '" value="' + escHtml(a.name) + '" placeholder="앱 이름"></div>' +
               '<div class="row"><input data-f="desc" data-p="' + q + '" value="' + escHtml(a.desc) + '" placeholder="한 줄 설명 (선택)"></div>' +
               '<div class="row"><input data-f="url" data-p="' + q + '" value="' + escHtml(a.url) + '" placeholder="https://… 주소" inputmode="url"' + (bad ? ' class="bad"' : '') + '></div>' +
@@ -240,10 +264,42 @@ function render() {
   }).join("");
   refreshState();
 }
-function iconOpts(cur) {
-  return '<option value="letter"' + (cur === "letter" ? " selected" : "") + '>그림 없이 첫 글자</option>' +
-    Object.keys(ICONS).map(function (k) { return '<option value="' + k + '"' + (cur === k ? " selected" : "") + '>' + escHtml(ICONS[k][0]) + '</option>'; }).join("");
+function iconLabel(k) { return ICONS[k] ? ICONS[k][0] : "그림 없이 첫 글자"; }
+// 그림 고르기 창: 그림과 이름을 함께 보여 주고, 이름으로 찾을 수 있다
+var ip = el("ip"), ipFor = null;
+function ipDraw() {
+  var x = at(ipFor), a = x.g.apps[x.i], q = el("ip-q").value.trim().toLowerCase();
+  var keys = ["letter"].concat(Object.keys(ICONS)).filter(function (k) {
+    return !q || iconLabel(k).toLowerCase().indexOf(q) >= 0 || k.indexOf(q) >= 0;
+  });
+  el("ip-list").className = "mv-list " + x.s.key;
+  el("ip-list").innerHTML = '<div class="ip-grid">' + (keys.map(function (k) {
+    return '<button class="ip-opt' + (a.icon === k ? " on" : "") + '" value="' + k + '">' +
+      iconHtml({ icon: k, name: a.name || "가" }) + '<span>' + escHtml(k === "letter" ? "첫 글자" : iconLabel(k)) + '</span></button>';
+  }).join("") || '<div class="ip-none">찾는 그림이 없습니다.</div>') + '</div>';
 }
+function openIcon(q) {
+  ipFor = q;
+  var x = at(q), a = x.g.apps[x.i];
+  el("ip-app").textContent = "‘" + (a.name || "이름 없는 앱") + "’ 카드에 넣을 그림을 고르세요.";
+  el("ip-q").value = "";
+  ipDraw();
+  ip.returnValue = "";
+  ip.showModal();
+  var on = el("ip-list").querySelector(".on"); if (on) on.scrollIntoView({ block: "center" });
+}
+el("ip-q").addEventListener("input", ipDraw);
+el("ip-q").addEventListener("keydown", function (e) { if (e.key === "Enter") e.preventDefault(); });
+ip.addEventListener("click", function (e) { if (e.target === ip) ip.close(""); });
+ip.addEventListener("close", function () {
+  var v = ip.returnValue, q = ipFor; ipFor = null;
+  if (!v || !q) return;
+  var x = at(q), a = x.g.apps[x.i];
+  a.icon = v;
+  var b = el("secs").querySelector('[data-ico="' + q + '"]');
+  if (b) { b.innerHTML = iconHtml(a); b.parentNode.querySelector(".ipl").textContent = iconLabel(v); }
+  refreshState();
+});
 function at(p) { var k = p.split("/").map(Number); return { s: data.sections[k[0]], g: data.sections[k[0]] && data.sections[k[0]].groups[k[1]], i: k[2], k: k }; }
 function swap(arr, i, j) { var t = arr[i]; arr[i] = arr[j]; arr[j] = t; }
 
@@ -295,6 +351,7 @@ el("secs").addEventListener("click", function (e) {
   var t = e.target.closest("button[data-a]"); if (!t) return;
   var a = t.dataset.a, p = t.dataset.p;
   if (a === "move") { openMove(p); return; }
+  if (a === "icon") { openIcon(p); return; }
   if (a === "sup" || a === "sdown") { var si = +p; swap(data.sections, si, a === "sup" ? si - 1 : si + 1); render(); return; }
   if (a === "gadd") {
     var ng = data.sections[+p].groups; ng.push({ title: "", apps: [{ icon: "letter", name: "", desc: "", url: "" }] }); render();
