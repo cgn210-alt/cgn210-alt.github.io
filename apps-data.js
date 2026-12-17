@@ -20,7 +20,8 @@ var DEFAULT_APPS = {
           { icon: "wheel", name: "빙글빙글, 나의 땡스!", desc: "연말 공동 나눔 캠페인 돌림판", url: "https://cgn210-alt.github.io/cgn-thanks-wheel/" }
         ]},
         { title: "콘텐츠", apps: [
-          { icon: "book", name: "날마다", desc: "일일통독 · 생명의 삶 · 퐁당", url: "https://cgn210-alt.github.io/nalmada-daily/" }
+          { icon: "book", name: "날마다", desc: "일일통독 · 생명의 삶 · 퐁당", url: "https://cgn210-alt.github.io/nalmada-daily/" },
+          { icon: "sliders", name: "날마다 관리자", desc: "날짜별 콘텐츠 사전 등록 (등록된 구글 계정)", url: "https://cgn210-alt.github.io/nalmada-daily/?admin" }
         ]}
       ]
     },
