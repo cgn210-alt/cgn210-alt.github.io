@@ -26,6 +26,8 @@ var ICONS = {
   carside:  ["자동차(옆)", '<path d="M5 16H3v-3.5l2.5-1L8 7.5h7.5l3 4 2.5.8V16h-2M9 16h6"/><path d="M8.5 11.5h10M12 7.5v4"/><circle cx="7" cy="16" r="2"/><circle cx="17" cy="16" r="2"/>'],
   parking:  ["주차신청",  '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M9.5 17V7h3.5a3 3 0 0 1 0 6H9.5"/>'],
   bus:      ["승합차",    '<rect x="4" y="3" width="16" height="15" rx="2"/><path d="M4 11h16M7 18v2.5M17 18v2.5"/><circle cx="8" cy="14.5" r=".6"/><circle cx="16" cy="14.5" r=".6"/>'],
+  dispatch: ["배차",      '<path d="M17 2.5a3.2 3.2 0 0 1 3.2 3.2c0 2.3-3.2 5-3.2 5s-3.2-2.7-3.2-5A3.2 3.2 0 0 1 17 2.5z"/><circle cx="17" cy="5.7" r=".8"/><path d="M17 10.7v1.8a2 2 0 0 1-2 2h-2" stroke-dasharray="1.6 1.8"/><path d="M4 19.5H2.5v-3l2-4.5h7l2 4.5v3H12M7 19.5h3M2.5 16.5h11"/><circle cx="5.5" cy="19.5" r="1.5"/><circle cx="10.5" cy="19.5" r="1.5"/>'],
+  roster:   ["배차표",    '<rect x="4" y="4" width="16" height="17" rx="2"/><path d="M9 2.5h6v3H9z"/><path d="M8.5 15.5H7.5v-2l1.2-2.5h6.6l1.2 2.5v2h-1M10.5 15.5h3M7.5 13h9"/><circle cx="9.5" cy="16" r="1"/><circle cx="14.5" cy="16" r="1"/><path d="M8 8h8"/>'],
   chart:    ["차트",      '<path d="M4 20h16M7 20v-6M12 20V7M17 20v-9"/>'],
   apple:    ["사과",      '<path d="M12 7.5c-1.5-1-3-1.3-4.5-1C5 7 4 9.3 4 11.8 4 16.2 7 21 9.5 21c1 0 1.5-.5 2.5-.5s1.5.5 2.5.5c2.5 0 5.5-4.8 5.5-9.2 0-2.5-1-4.8-3.5-5.3-1.5-.3-3 0-4.5 1z"/><path d="M12 7.5c0-2 1-3.5 3-4.5"/>'],
   wheel:    ["돌림판",    '<circle cx="12" cy="13" r="8"/><path d="M12 5v16M5.1 9l13.8 8M5.1 17l13.8-8M10 2h4l-2 3z"/>'],
