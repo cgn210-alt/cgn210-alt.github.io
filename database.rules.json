@@ -5,6 +5,31 @@
         ".read": true,
         ".write": "auth != null && auth.token.email_verified == true && auth.token.email.toLowerCase() == 'cgn210@cgnmail.net'"
       }
+    },
+    "nalmada": {
+      "admins": {
+        ".read": "auth != null && auth.token.email_verified == true && auth.token.email.toLowerCase() == 'cgn210@cgnmail.net'",
+        ".write": "auth != null && auth.token.email_verified == true && auth.token.email.toLowerCase() == 'cgn210@cgnmail.net'",
+        "$k": {
+          ".read": "auth != null && auth.token.email_verified == true && auth.token.email.toLowerCase().replace('.', ',') == $k"
+        }
+      },
+      "days": {
+        ".read": true,
+        "$d": {
+          ".write": "auth != null && auth.token.email_verified == true && (auth.token.email.toLowerCase() == 'cgn210@cgnmail.net' || root.child('nalmada/admins').child(auth.token.email.toLowerCase().replace('.', ',')).exists())",
+          ".validate": "$d.matches(/^[0-9]{8}$/)"
+        }
+      },
+      "site": {
+        ".read": true,
+        ".write": "auth != null && auth.token.email_verified == true && (auth.token.email.toLowerCase() == 'cgn210@cgnmail.net' || root.child('nalmada/admins').child(auth.token.email.toLowerCase().replace('.', ',')).exists())"
+      },
+      "updatedAt": {
+        ".read": true,
+        ".write": "auth != null && auth.token.email_verified == true && (auth.token.email.toLowerCase() == 'cgn210@cgnmail.net' || root.child('nalmada/admins').child(auth.token.email.toLowerCase().replace('.', ',')).exists())",
+        ".validate": "newData.isNumber()"
+      }
     }
   }
 }
