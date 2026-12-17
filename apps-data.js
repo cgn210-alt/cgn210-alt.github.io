@@ -1,9 +1,9 @@
 // 앱 모음 기본 구역
 // 앱 모음은 마스터 계정만 볼 수 있으므로, 앱 목록은 공개 파일에 두지 않고 Firebase(hub/apps)에만 저장합니다.
-// 여기에는 구역 틀만 둡니다. 앱 추가·수정은 관리자 페이지(admin.html)에서 합니다.
+// 여기에는 구역 틀만 둡니다. 구역 제목은 저장된 목록보다 이 값이 우선합니다. 앱 추가·수정은 관리자 페이지(admin.html)에서 합니다.
 var DEFAULT_APPS = {
   sections: [
-    { key: "cgn", title: "CGN 사내", groups: [] },
+    { key: "cgn", title: "CGN", groups: [] },
     { key: "jjr", title: "중종로공동체", groups: [] },
     { key: "me", title: "개인", groups: [] }
   ]
@@ -117,7 +117,9 @@ function normApps(d) {
     if (!secs.some(function (s) { return s.key === ds.key; })) secs.push(ds);
   });
   return { sections: secs.map(function (s) {
-    return { key: (s.key === "jjr" || s.key === "me") ? s.key : "cgn", title: s.title || "", groups: [].concat(s.groups || []).filter(Boolean).map(function (g) {
+    var key = (s.key === "jjr" || s.key === "me") ? s.key : "cgn";
+    var def = DEFAULT_APPS.sections.filter(function (ds) { return ds.key === key; })[0];
+    return { key: key, title: (def && def.title) || s.title || "", groups: [].concat(s.groups || []).filter(Boolean).map(function (g) {
       return { title: g.title || "", apps: [].concat(g.apps || []).filter(Boolean).map(function (a) {
         var icon = ICONS[a.icon] ? a.icon : (a.icon === "letter" && !ICON_FIX[a.url]) ? "letter" : (ICON_FIX[a.url] || ICON_BY_URL[a.url] || "letter");
         return { icon: icon, name: a.name || "", desc: a.desc || "", url: a.url || "" };

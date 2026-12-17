@@ -95,6 +95,14 @@
   .bar button { height: 40px; padding: 0 18px; border-radius: 10px; font-size: 15px; white-space: nowrap; }
   .bar #reset { color: var(--sub); }
   .bar #reset:not(:disabled):hover { background: var(--bg); }
+  /* 되돌리기 버튼 상태: 되돌림(파랑, 화살표가 거꾸로 한 바퀴) / 되돌릴 것 없음(살짝 흔들림) */
+  .bar #reset { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 96px;
+    transition: background-color .25s, border-color .25s, color .25s, transform .12s; }
+  .bar #reset:not(:disabled):active { transform: scale(.95); }
+  .bar #reset.undone { background: #eff6ff; border-color: #93c5fd; color: #1d4ed8; font-weight: 600; animation: pop .4s ease; }
+  .bar #reset.undone svg { width: 17px; height: 17px; animation: undo .55s ease; }
+  .bar #reset.none { animation: shake .35s ease; }
+  @keyframes undo { from { transform: rotate(0); } to { transform: rotate(-360deg); } }
   .bar #save { min-width: 96px; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
     transition: background-color .25s, border-color .25s, transform .12s; }
   .bar #save:not(:disabled):hover { filter: brightness(.95); }
@@ -110,7 +118,7 @@
   @keyframes pop { 0% { transform: scale(1); } 40% { transform: scale(1.08); } 100% { transform: scale(1); } }
   @keyframes draw { to { stroke-dashoffset: 0; } }
   @keyframes shake { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
-  @media (prefers-reduced-motion: reduce) { .bar #save, .bar #save .spin, .bar #save.done svg path { animation: none !important; stroke-dashoffset: 0; } }
+  @media (prefers-reduced-motion: reduce) { .bar #save, .bar #save .spin, .bar #save.done svg path, .bar #reset, .bar #reset svg { animation: none !important; stroke-dashoffset: 0; } }
   @media (max-width: 520px) {
     .bar .in { flex-wrap: wrap; }
     .bar .msg { flex-basis: 100%; font-size: 13px; }
@@ -221,7 +229,7 @@
   </form>
 </dialog>
 
-<script src="apps-data.js?v=11"></script>
+<script src="apps-data.js?v=12"></script>
 <script src="firebase-config.js?v=2"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
@@ -414,9 +422,24 @@ el("save").onclick = function () {
     saveBtn("done");
   }).catch(function (e) { msg("저장하지 못했습니다: " + e.message, "err"); saveBtn("fail"); });
 };
+// 되돌리기 버튼 모양을 상태에 맞게 바꾼다(잠시 뒤 원래대로)
+var resetTimer = null;
+function resetBtn(state) {
+  var b = el("reset");
+  clearTimeout(resetTimer);
+  b.className = state || "";
+  b.innerHTML = state === "undone" ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v5h5"/><path d="M5 13a7 7 0 1 0 2-6L4 9"/></svg>되돌렸습니다' :
+    state === "none" ? "변경 없음" : "되돌리기";
+  if (state) {
+    try { if (navigator.vibrate) navigator.vibrate(state === "undone" ? 40 : 20); } catch (e) {}
+    resetTimer = setTimeout(function () { resetBtn(""); }, state === "undone" ? 2000 : 1200);
+  }
+}
 el("reset").onclick = function () {
-  if (!dirty() || !confirm("저장하지 않은 변경을 버리고 마지막 저장 상태로 되돌릴까요?")) return;
+  if (!dirty()) { resetBtn("none"); return; }
+  if (!confirm("저장하지 않은 변경을 버리고 마지막 저장 상태로 되돌릴까요?")) return;
   data = JSON.parse(saved); render();
+  resetBtn("undone");
 };
 window.addEventListener("beforeunload", function (e) { if (data && dirty()) { e.preventDefault(); e.returnValue = ""; } });
 
