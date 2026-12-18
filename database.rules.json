@@ -14,20 +14,37 @@
           ".read": "auth != null && auth.token.email_verified == true && auth.token.email.toLowerCase().replace('.', ',') == $k"
         }
       },
+      "pass": {
+        ".read": "auth != null && auth.token.email_verified == true && auth.token.email.toLowerCase() == 'cgn210@cgnmail.net'",
+        ".write": "auth != null && auth.token.email_verified == true && auth.token.email.toLowerCase() == 'cgn210@cgnmail.net'",
+        ".validate": "newData.isString() && newData.val().length >= 4"
+      },
+      "passOn": {
+        ".read": "auth != null",
+        ".write": "auth != null && auth.token.email_verified == true && auth.token.email.toLowerCase() == 'cgn210@cgnmail.net'",
+        ".validate": "newData.isBoolean()"
+      },
+      "unlock": {
+        "$k": {
+          ".read": "auth != null && auth.token.email_verified == true && auth.token.email.toLowerCase().replace('.', ',') == $k",
+          ".write": "auth != null && auth.token.email_verified == true && auth.token.email.toLowerCase().replace('.', ',') == $k",
+          ".validate": "newData.isString() && newData.val() == root.child('nalmada/pass').val()"
+        }
+      },
       "days": {
         ".read": true,
         "$d": {
-          ".write": "auth != null && auth.token.email_verified == true && (auth.token.email.toLowerCase() == 'cgn210@cgnmail.net' || root.child('nalmada/admins').child(auth.token.email.toLowerCase().replace('.', ',')).exists())",
+          ".write": "auth != null && auth.token.email_verified == true && (auth.token.email.toLowerCase() == 'cgn210@cgnmail.net' || (root.child('nalmada/admins').child(auth.token.email.toLowerCase().replace('.', ',')).exists() && (!root.child('nalmada/pass').exists() || root.child('nalmada/unlock').child(auth.token.email.toLowerCase().replace('.', ',')).val() == root.child('nalmada/pass').val())))",
           ".validate": "$d.matches(/^[0-9]{8}$/)"
         }
       },
       "site": {
         ".read": true,
-        ".write": "auth != null && auth.token.email_verified == true && (auth.token.email.toLowerCase() == 'cgn210@cgnmail.net' || root.child('nalmada/admins').child(auth.token.email.toLowerCase().replace('.', ',')).exists())"
+        ".write": "auth != null && auth.token.email_verified == true && auth.token.email.toLowerCase() == 'cgn210@cgnmail.net'"
       },
       "updatedAt": {
         ".read": true,
-        ".write": "auth != null && auth.token.email_verified == true && (auth.token.email.toLowerCase() == 'cgn210@cgnmail.net' || root.child('nalmada/admins').child(auth.token.email.toLowerCase().replace('.', ',')).exists())",
+        ".write": "auth != null && auth.token.email_verified == true && (auth.token.email.toLowerCase() == 'cgn210@cgnmail.net' || (root.child('nalmada/admins').child(auth.token.email.toLowerCase().replace('.', ',')).exists() && (!root.child('nalmada/pass').exists() || root.child('nalmada/unlock').child(auth.token.email.toLowerCase().replace('.', ',')).val() == root.child('nalmada/pass').val())))",
         ".validate": "newData.isNumber()"
       }
     }
